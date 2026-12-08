@@ -132,11 +132,14 @@ details.mapfold .mapwrap{margin-top:10px}
 .portlist{display:grid;gap:6px;margin-top:8px}
 .portlist label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:.9rem;margin:0;background:var(--surface2);padding:10px 12px;border-radius:10px;min-height:44px}
 .portlist input[type="checkbox"]{width:20px;height:20px;margin-top:2px;flex:none}
+.port-group{margin-top:16px}
+.port-group h4{margin:0 0 2px;font-size:.95rem}
+.port-group .hint{margin-top:2px}
 .sheetfoot{position:sticky;bottom:-90px;margin:18px -22px -90px;padding:12px 22px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--surface);border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap}
 .okmsg{display:none;background:#dcfce7;color:#14532d;border-radius:10px;padding:10px 12px;font-weight:700;font-size:.9rem;margin-top:12px}
 @media (prefers-color-scheme: dark){.okmsg{background:#173d24;color:#bbf7d0}}
 .mapwrap{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface2)}
-#startMap,#stationMap,#parkingMap,#helloMap{height:300px;width:100%;z-index:1;background:#dbe7e0}
+#startMap,#stationMap,#parkingMap{height:300px;width:100%;z-index:1;background:#dbe7e0}
 .map-expand{width:100%;min-height:48px;font-size:.95rem}
 .map-fs{position:fixed;inset:0;z-index:200;background:var(--bg);display:none;flex-direction:column}
 .map-fs.open{display:flex}
@@ -159,7 +162,7 @@ details.mapfold .mapwrap{margin-top:10px}
 .leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px}
 .leaflet-touch .leaflet-control-attribution{font-size:9px}
 @media(max-width:640px){
-  #startMap,#stationMap,#parkingMap,#helloMap{height:340px}
+  #startMap,#stationMap,#parkingMap{height:340px}
   .maptoolbar{gap:8px}
   .maptoolbar button{flex:1 1 46%;min-height:48px;padding:10px 8px}
   .maptoolbar .hint{flex:1 1 100%}
@@ -295,7 +298,7 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
         <button type="button" class="primary" id="geocodeBtn">住所から距離を自動計算</button>
         <button type="button" id="locateBtn">現在地をスタート地点にする</button>
       </div>
-      <p class="hint" id="geocodeResult">自動計算すると、徒歩・自転車の距離と時間、近くのサイクルポート候補がここに出ます。住所で見つからない場合は、下の「地図でスタート地点を選ぶ」から直接選んでください。</p>
+      <p class="hint" id="geocodeResult">自動計算すると、徒歩・自転車の距離と時間が出ます。HELLO CYCLINGの候補（スタート近くの借りるポート／駅近くの返すポート）はステップ3に表示されます。住所で見つからない場合は、下の「地図でスタート地点を選ぶ」から直接選んでください。</p>
       <details class="mapfold" id="stationMapFold">
       <summary>地図で駅の場所を選ぶ（任意・住所で特定できれば不要）</summary>
       <div class="mapwrap">
@@ -366,32 +369,24 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
 
     <section class="step">
       <h3><span class="badge opt">任意</span>ステップ3：HELLO CYCLING のポート<span class="stepstat" id="statHello"></span></h3>
-      <p class="hint" style="margin-top:6px">使うポートだけにチェックを入れてください。チェックしたポートだけで判定します。ポート情報は公開データ（GBFS）から取得を試み、取れない場合は下の手入力欄を使ってください。</p>
-      <div class="portlist" id="portList"><p class="hint">「住所から距離を自動計算」を押すと候補が表示されます。</p></div>
-      <label for="fHelloPortAddr">よく使うポートの住所（任意・地図でも選べます）</label>
-      <input type="text" id="fHelloPortAddr" placeholder="例：〇〇県〇〇市〇〇 1-2（ポート付近）">
-      <details class="mapfold">
-      <summary>地図でポート付近を選ぶ（住所で見つからないとき）</summary>
-      <div class="mapwrap">
-        <div id="helloMap" role="application" aria-label="ポート付近の場所を選ぶ地図"></div>
-        <div class="maptoolbar">
-          <button type="button" class="primary" id="useHelloPickBtn">この地点をポート付近にする</button>
-          <button type="button" id="searchHelloOnMapBtn">入力した住所を地図で探す</button>
-          <button type="button" class="map-expand" data-expand="hello">⛶ 大きく表示して選ぶ（スマホ向け）</button>
-          <span class="hint" id="helloMapInfo" style="align-self:center;margin:0">ポートの地図：未選択です。タップで選べます。スマホでは「大きく表示」がおすすめです。</span>
-        </div>
+      <p class="hint" style="margin-top:6px">ポートの住所や座標を入力する必要はありません。ステップ1で「住所から距離を自動計算」を押すと、スタート地点の近くにあるポートと、駅の近くにあるポートがそれぞれ候補として表示されます。使うポートだけにチェックを入れてください。チェックしたポートの中で一番近いものを使って、徒歩時間を自動計算します。</p>
+      <div class="port-group">
+        <h4>借りるポート（スタート地点の近く）</h4>
+        <p class="hint">スタート地点から近い順に表示します。貸出できる台数もあわせて表示します。</p>
+        <div class="portlist" id="portListBorrow"><p class="hint">候補はまだありません。ステップ1で「住所から距離を自動計算」を押すと、スタート地点に近い順に表示されます。</p></div>
       </div>
-      <div class="mapcoords">
-        <div><label for="fHelloLat">ポート付近の緯度（地図選択時に自動入力）</label><input type="text" id="fHelloLat" inputmode="decimal" placeholder="例：35.000000"></div>
-        <div><label for="fHelloLon">ポート付近の経度（地図選択時に自動入力）</label><input type="text" id="fHelloLon" inputmode="decimal" placeholder="例：139.000000"></div>
+      <div class="port-group">
+        <h4>返すポート（駅の近く）</h4>
+        <p class="hint">駅から近い順に表示します。空いているドック（返せる場所）の数もあわせて表示します。</p>
+        <div class="portlist" id="portListReturn"><p class="hint">候補はまだありません。ステップ1で「住所から距離を自動計算」を押すと、駅に近い順に表示されます。</p></div>
       </div>
-      </details>
-      <label for="fPortsManual">ポートの手入力（1行に1ポート：名前,駅からの方角や目印）</label>
+      <p class="hint" style="margin-top:12px">どちらの候補もチェックしなかった場合は、一番近いポートで計算します。ポート情報が取得できなかったときだけ、下の手入力欄を使ってください。</p>
+      <label for="fPortsManual">ポートの手入力（取得できないときだけ・1行に1ポート：名前,目印）</label>
       <textarea id="fPortsManual" rows="3" placeholder="例：〇〇駅前ポート,駅前"></textarea>
-      <label for="fHelloWalk">借りるポートまでの徒歩（分）</label>
-      <input type="number" id="fHelloWalk" min="0" max="60" placeholder="空欄なら自動計算の値を使用">
-      <label for="fHelloReturnWalk">返すポートから駅までの徒歩（分）</label>
-      <input type="number" id="fHelloReturnWalk" min="0" max="60" placeholder="空欄なら自動計算の値を使用">
+      <label for="fHelloWalk">借りるポートまでの徒歩（分）※手入力が常に優先されます</label>
+      <input type="number" id="fHelloWalk" min="0" max="60" placeholder="空欄なら選んだ借りるポートから自動計算">
+      <label for="fHelloReturnWalk">返すポートから駅までの徒歩（分）※手入力が常に優先されます</label>
+      <input type="number" id="fHelloReturnWalk" min="0" max="60" placeholder="空欄なら選んだ返すポートから自動計算">
     </section>
 
     <section class="step">
@@ -464,12 +459,19 @@ var defaults = {
   start:"", station:"", stationAddr:"", startLat:null, startLon:null, mapStart:null,
   stationLat:null, stationLon:null, mapStation:null,
   parkingName:"", parkingWalkManual:"", parkingWalkAuto:null, parkingLat:null, parkingLon:null, mapParking:null,
-  helloWalkManual:"", helloReturnWalkManual:"", selectedPorts:[], manualPorts:"", helloPortAddr:"", helloLat:null, helloLon:null, mapHello:null,
+  helloWalkManual:"", helloReturnWalkManual:"", selectedPorts:[], selectedBorrowPorts:[], selectedReturnPorts:[], manualPorts:"", helloPortAddr:"", helloLat:null, helloLon:null, mapHello:null,
   navitimeUrl: "", depCode:"", arrCode:"", customerId:"",
   busWalk:"", busRide:"", busWait:"", busRoutes:[], busProxy:"", refreshSec:60,
   geo:null
 };
 var S = load();
+/* HELLO CYCLING: the old single "frequent ports" selection becomes the
+   borrow-side selection; return-side starts empty (nearest station port). */
+if((!S.selectedBorrowPorts || !S.selectedBorrowPorts.length) && S.selectedPorts && S.selectedPorts.length){ S.selectedBorrowPorts = S.selectedPorts.slice(); }
+if(!S.selectedBorrowPorts) S.selectedBorrowPorts=[];
+if(!S.selectedReturnPorts) S.selectedReturnPorts=[];
+/* Coordinates for a "frequent port" are no longer used at all. */
+S.helloPortAddr=""; S.helloLat=null; S.helloLon=null; S.mapHello=null;
 (function migrateBus(){
   if((!S.busRoutes || !S.busRoutes.length) && (S.navitimeUrl || S.depCode || S.arrCode)){
     S.busRoutes=[{id:"r1", label:"バス候補1", navitimeUrl:S.navitimeUrl||"", customerId:S.customerId||"", depCode:S.depCode||"", arrCode:S.arrCode||"", busWalk:S.busWalk||"", busRide:S.busRide||"", busWait:S.busWait||""}];
@@ -596,6 +598,39 @@ function fetchHelloPorts(){
   });
 }
 
+/* ---------- HELLO CYCLING candidate helpers ----------
+   No user-entered port coordinates: candidates are always derived from the
+   two points the user already set — ports near the start (to borrow) and
+   ports near the station (to return). */
+function helloPool(g){
+  if(!g) return [];
+  var seen={}, out=[];
+  function add(list){ (list||[]).forEach(function(p){ if(p && p.id!=null && !seen[p.id]){ seen[p.id]=1; out.push(p); } }); }
+  add(g.allPorts); add(g.borrowPorts); add(g.returnPorts); add(g.ports);
+  if(g.start) out.forEach(function(p){ if(p.distKm==null && p.lat!=null) p.distKm=haversine(g.start,p); });
+  if(g.station) out.forEach(function(p){ if(p.distStationKm==null && p.lat!=null) p.distStationKm=haversine(g.station,p); });
+  return out;
+}
+function borrowCandidates(g){
+  if(!g) return [];
+  if(g.borrowPorts && g.borrowPorts.length) return g.borrowPorts;
+  return helloPool(g).slice().sort(function(a,b){ return (a.distKm||0)-(b.distKm||0); }).slice(0,8);
+}
+function returnCandidates(g){
+  if(!g) return [];
+  if(g.returnPorts && g.returnPorts.length) return g.returnPorts;
+  return helloPool(g).slice().sort(function(a,b){ return (a.distStationKm||0)-(b.distStationKm||0); }).slice(0,8);
+}
+function splitHelloPorts(g, ports, startPt, stationPt){
+  ports.forEach(function(p){ p.distKm=haversine(startPt,p); p.distStationKm=haversine(stationPt,p); });
+  g.allPorts=ports;
+  g.borrowPorts=ports.slice().sort(function(a,b){ return a.distKm-b.distKm; }).slice(0,8);
+  g.returnPorts=ports.slice().sort(function(a,b){ return a.distStationKm-b.distStationKm; }).slice(0,8);
+  g.ports=g.borrowPorts;
+  if(g.borrowPorts.length) g.helloWalkAuto=Math.max(1, g.borrowPorts[0].distKm*1.25/4.8*60);
+  if(g.returnPorts.length){ g.helloReturnAuto=Math.max(1, g.returnPorts[0].distStationKm*1.25/4.8*60); g.returnPortName=g.returnPorts[0].name; }
+}
+
 /* ---------- Map picker (Leaflet / OpenStreetMap) ---------- */
 var _map=null, _marker=null, _pendingPick=null;
 function setPendingPick(lat, lon, label){
@@ -660,8 +695,7 @@ function makePicker(cfg){
 }
 var stationPicker=makePicker({mapId:"stationMap",latId:"fStationLat",lonId:"fStationLon",infoId:"stationMapInfo",name:"駅：",getSaved:function(){return S.mapStation;}});
 var parkingPicker=makePicker({mapId:"parkingMap",latId:"fParkingLat",lonId:"fParkingLon",infoId:"parkingMapInfo",name:"駐輪場：",getSaved:function(){return S.mapParking;}});
-var helloPicker=makePicker({mapId:"helloMap",latId:"fHelloLat",lonId:"fHelloLon",infoId:"helloMapInfo",name:"ポート付近：",getSaved:function(){return S.mapHello;}});
-function initAllMaps(){ initMap(); stationPicker.init(); parkingPicker.init(); helloPicker.init(); }
+function initAllMaps(){ initMap(); stationPicker.init(); parkingPicker.init(); }
 function geocodeList(q, limit){
   return fetch("https://nominatim.openstreetmap.org/search?format=json&limit="+(limit||5)+"&countrycodes=jp&q="+encodeURIComponent(q), {headers:{"Accept":"application/json"}})
     .then(function(r){ return r.json(); })
@@ -669,13 +703,12 @@ function geocodeList(q, limit){
 }
 /* ---------- Full-screen map picker: centre-pin (no tiny-marker dragging on phones) ---------- */
 var fsState={type:null, map:null, pending:null, label:""};
-var FS_TITLES={start:"スタート地点を選ぶ", station:"駅を選ぶ", parking:"駐輪場を選ぶ", hello:"ポート付近を選ぶ"};
-var FS_SEARCH_DEFAULT={start:function(){return $("fStart").value.trim();}, station:function(){return $("fStationAddr").value.trim()||$("fStation").value.trim();}, parking:function(){return $("fParking").value.trim();}, hello:function(){return $("fHelloPortAddr").value.trim();}};
+var FS_TITLES={start:"スタート地点を選ぶ", station:"駅を選ぶ", parking:"駐輪場を選ぶ"};
+var FS_SEARCH_DEFAULT={start:function(){return $("fStart").value.trim();}, station:function(){return $("fStationAddr").value.trim()||$("fStation").value.trim();}, parking:function(){return $("fParking").value.trim();}};
 function fsSavedFor(type){
   if(type==="start") return getMapStartFromForm();
   if(type==="station") return stationPicker.getFromForm();
   if(type==="parking") return parkingPicker.getFromForm();
-  if(type==="hello") return helloPicker.getFromForm();
   return null;
 }
 function fsUpdateInfo(){
@@ -736,13 +769,6 @@ function applyFsPick(){
     if(p.label) $("fParking").value=p.label;
     $("parkingMapInfo").textContent="駐輪場に設定しました — 保存すると駅までの徒歩を自動計算します。";
     parkingPicker.init(); if(parkingPicker.map){ parkingPicker.map.setView([p.lat,p.lon],17); parkingPicker.place(p.lat,p.lon); parkingPicker.setPending(p.lat,p.lon,p.label); }
-  } else if(type==="hello"){
-    helloPicker.pending=p; S.mapHello=p; S.helloLat=p.lat; S.helloLon=p.lon;
-    if($("fHelloLat")) $("fHelloLat").value=Number(p.lat).toFixed(6);
-    if($("fHelloLon")) $("fHelloLon").value=Number(p.lon).toFixed(6);
-    if(p.label) $("fHelloPortAddr").value=p.label;
-    $("helloMapInfo").textContent="ポート付近に設定しました。";
-    helloPicker.init(); if(helloPicker.map){ helloPicker.map.setView([p.lat,p.lon],17); helloPicker.place(p.lat,p.lon); helloPicker.setPending(p.lat,p.lon,p.label); }
   }
   closeFsMap();
 }
@@ -780,13 +806,7 @@ function runGeocode(){
       if(mapParking){ geo.parkingAutoMin = Math.max(1, haversine(mapParking,pStation)*1.25/4.8*60); $("parkingAuto").textContent = "自動計算（地図で選択）：駐輪場 → 駅は徒歩 約"+Math.round(geo.parkingAutoMin)+"分（目安）"; }
       else if(parkingName){ extra.push(geocode(parkingName).then(function(pg){ geo.parkingAutoMin = Math.max(1, haversine(pg,pStation)*1.25/4.8*60); $("parkingAuto").textContent = "自動計算：駐輪場 → 駅は徒歩 約"+Math.round(geo.parkingAutoMin)+"分（目安）"; }).catch(function(){ $("parkingAuto").textContent = "駐輪場の場所を特定できませんでした。地図で選ぶか、徒歩時間を手入力してください。"; })); }
       extra.push(fetchHelloPorts().then(function(ports){
-        ports.forEach(function(p){ p.distKm = haversine(pStart,p); });
-        ports.sort(function(a,b){ return a.distKm-b.distKm; });
-        geo.ports = ports.slice(0,6);
-        if(geo.ports.length){ var near = geo.ports[0]; geo.helloWalkAuto = Math.max(1, near.distKm*1.25/4.8*60); }
-        ports.forEach(function(p){ p.distStationKm = haversine(p,pStation); });
-        var byStation = ports.slice().sort(function(a,b){ return a.distStationKm-b.distStationKm; });
-        if(byStation.length){ geo.helloReturnAuto = Math.max(1, byStation[0].distStationKm*1.25/4.8*60); geo.returnPortName = byStation[0].name; }
+        splitHelloPorts(geo, ports, pStart, pStation);
       }).catch(function(){ geo.portsError = true; }));
       return Promise.all(extra).then(function(){
         S.geo = geo;
@@ -946,19 +966,25 @@ function compute(){
     var pen = rain? 25:0;
     results.bike = { total:bikeTotal+pen, raw:bikeTotal, penalty:pen, lines:["自転車 約"+Math.round(g.bikeMin)+"分（約"+(Math.round(g.bikeKm*10)/10)+"km）","駐輪場 → 駅 徒歩 "+(parkWalk!=null? "約"+Math.round(parkWalk)+"分"+(num(S.parkingWalkManual)==null?"（自動計算）":"（手入力）"):"未設定（0分で計算）")], status: rain? "雨の見込み（"+(rainAm?"午前":"")+(rainAm&&rainPm?"・":"")+(rainPm?"午後":"")+"）のため +25分で順位を下げています。" : "雨のペナルティはありません。" };
   }
-  /* hello cycling */
-  var hWalk = num(S.helloWalkManual); if(hWalk==null && g) hWalk = g.helloWalkAuto;
-  var hRet = num(S.helloReturnWalkManual); if(hRet==null && g) hRet = g.helloReturnAuto;
-  var selPorts = [];
-  if(g && g.ports && S.selectedPorts && S.selectedPorts.length){ selPorts = g.ports.concat(g.allPorts||[]).filter(function(p){ return S.selectedPorts.indexOf(p.id)>=0; }); }
+  /* hello cycling — borrow near start, return near station (no port coordinates entered by the user) */
+  var pool = g? helloPool(g) : [];
+  var borrowSel = pool.filter(function(p){ return (S.selectedBorrowPorts||[]).indexOf(p.id)>=0; });
+  var returnSel = pool.filter(function(p){ return (S.selectedReturnPorts||[]).indexOf(p.id)>=0; });
+  function walkFromPorts(list, key){ if(!list.length) return null; var d=Math.min.apply(null, list.map(function(p){ return p[key]!=null? p[key]:Infinity; })); return isFinite(d)? Math.max(1, d*1.25/4.8*60) : null; }
+  var hWalk = num(S.helloWalkManual); if(hWalk==null && g) hWalk = walkFromPorts(borrowSel,"distKm"); if(hWalk==null && g) hWalk = g.helloWalkAuto;
+  var hRet = num(S.helloReturnWalkManual); if(hRet==null && g) hRet = walkFromPorts(returnSel,"distStationKm"); if(hRet==null && g) hRet = g.helloReturnAuto;
   var manualList = (S.manualPorts||"").split("\n").map(function(s){return s.trim();}).filter(Boolean);
   if(g && (hWalk!=null)){
     var rideMin = Math.max(3, g.bikeMin*0.9);
     var total = hWalk + rideMin + (hRet||0) + 3;
-    var portLine = selPorts.length? selPorts.map(function(p){ return p.name+"（貸出 "+(p.bikes==null?"—":p.bikes)+"台）"; }).join(" / ") : (manualList.length? manualList.join(" / ") : "指定ポートなし（最寄りで計算）");
-    var noBikes = selPorts.length && selPorts.every(function(p){ return p.bikes===0; });
-    results.hello = { total: noBikes? total+999 : total, unavailable:noBikes, lines:["ポートまで徒歩 約"+Math.round(hWalk)+"分","自転車 約"+Math.round(rideMin)+"分＋手続き 約3分","返却ポート → 駅 徒歩 "+(hRet!=null?"約"+Math.round(hRet)+"分":"—")], status: noBikes? "指定ポートすべて貸出0台のため選べません。" : ("候補ポート："+portLine) };
-    if(state.helloError && !noBikes) results.hello.status += " ※最新のポート情報（GBFS）の取得に失敗したため、台数が古い可能性があります。";
+    var borrowLine = borrowSel.length? borrowSel.map(function(p){ return p.name+"（貸出 "+(p.bikes==null?"—":p.bikes)+"台）"; }).join(" / ") : (manualList.length? manualList.join(" / ") : "一番近いポート（スタート近く）で計算");
+    var returnLine = returnSel.length? returnSel.map(function(p){ return p.name+"（空きドック "+(p.docks==null?"—":p.docks)+"）"; }).join(" / ") : "一番近いポート（駅近く）で計算";
+    var noBikes = borrowSel.length && borrowSel.every(function(p){ return p.bikes===0; });
+    var noDocks = returnSel.length && returnSel.some(function(p){ return p.docks!=null; }) && returnSel.every(function(p){ return p.docks===0; });
+    var unavailable = !!(noBikes || noDocks);
+    var helloStatus = noBikes? "借りるポートすべて貸出0台のため選べません。" : noDocks? "返すポートすべて空きドック0のため選べません。" : ("借りる："+borrowLine+"／返す："+returnLine);
+    results.hello = { total: unavailable? total+999 : total, unavailable:unavailable, lines:["借りるポートまで徒歩 約"+Math.round(hWalk)+"分","自転車 約"+Math.round(rideMin)+"分＋手続き 約3分","返すポート → 駅 徒歩 "+(hRet!=null?"約"+Math.round(hRet)+"分":"—")], status: helloStatus };
+    if(state.helloError && !unavailable) results.hello.status += " ※最新のポート情報（GBFS）の取得に失敗したため、台数が古い可能性があります。";
   }
   /* bus multiple candidates — timetable checked, no-bus excluded, errors penalised */
   var routes=getBusRoutes();
@@ -1068,7 +1094,7 @@ function refreshAll(){
   startTimer();
   Promise.all([fetchWeather().then(function(w){ if(w) state.weather=w; }), fetchBusLive()]).then(render).catch(render);
   /* refresh GBFS port availability in background */
-  if(S.geo && S.geo.start){ fetchHelloPorts().then(function(ports){ state.helloError=false; ports.forEach(function(p){ p.distKm = haversine(S.geo.start,p); p.distStationKm = haversine(p,S.geo.station); }); S.geo.allPorts = ports; var near = ports.slice().sort(function(a,b){return a.distKm-b.distKm;}).slice(0,6); S.geo.ports = near; save(); render(); }).catch(function(){ state.helloError=true; render(); }); }
+  if(S.geo && S.geo.start && S.geo.station){ fetchHelloPorts().then(function(ports){ state.helloError=false; splitHelloPorts(S.geo, ports, S.geo.start, S.geo.station); save(); render(); }).catch(function(){ state.helloError=true; render(); }); }
 }
 
 /* ---------- settings UI ---------- */
@@ -1082,17 +1108,13 @@ function fillForm(){
   if($("fParkingLat")) $("fParkingLat").value = S.parkingLat!=null? S.parkingLat : (S.mapParking? S.mapParking.lat : "");
   if($("fParkingLon")) $("fParkingLon").value = S.parkingLon!=null? S.parkingLon : (S.mapParking? S.mapParking.lon : "");
   if(S.mapParking) parkingPicker.pending=S.mapParking;
-  if($("fHelloLat")) $("fHelloLat").value = S.helloLat!=null? S.helloLat : (S.mapHello? S.mapHello.lat : "");
-  if($("fHelloLon")) $("fHelloLon").value = S.helloLon!=null? S.helloLon : (S.mapHello? S.mapHello.lon : "");
-  if(S.mapHello) helloPicker.pending=S.mapHello;
   if(S.mapStart) _pendingPick = S.mapStart;
   $("fParking").value=S.parkingName||""; $("fParkingWalk").value=S.parkingWalkManual||"";
-  if($("fHelloPortAddr")) $("fHelloPortAddr").value=S.helloPortAddr||"";
   $("fPortsManual").value=S.manualPorts||""; $("fHelloWalk").value=S.helloWalkManual||""; $("fHelloReturnWalk").value=S.helloReturnWalkManual||"";
   if($("fBusProxy")) $("fBusProxy").value=S.busProxy||"";
   $("fRefresh").value=S.refreshSec||60;
   if($("statParking")) $("statParking").textContent = S.parkingName? "設定済み："+S.parkingName : "未設定でもOK";
-  if($("statHello")) $("statHello").textContent = (S.selectedPorts&&S.selectedPorts.length)? S.selectedPorts.length+"件のポートを選択中" : "未設定でもOK";
+  if($("statHello")){ var nb=(S.selectedBorrowPorts||[]).length, nr=(S.selectedReturnPorts||[]).length; $("statHello").textContent = (nb||nr)? ("借りる "+nb+"件／返す "+nr+"件を選択中") : "未設定でもOK（一番近いポートで計算）"; }
   if($("statBus")) $("statBus").textContent = getBusRoutes().length? getBusRoutes().length+"件の候補を登録済み" : "未設定でもOK";
   if($("statRefresh")) $("statRefresh").textContent = "現在 "+(S.refreshSec||60)+"秒ごと";
   if(S.geo && S.geo.parkingAutoMin) $("parkingAuto").textContent = "自動計算：駐輪場 → 駅は徒歩 約"+Math.round(S.geo.parkingAutoMin)+"分（目安）";
@@ -1148,15 +1170,25 @@ function collectBusRoutesFromForm(){
   return out;
 }
 function renderPortList(){
-  var box = $("portList"); var ports = (S.geo && S.geo.ports) || [];
-  if(!ports.length){ box.innerHTML = '<p class="hint">候補はまだありません。「住所から距離を自動計算」を押すと、スタート地点に近い順に表示されます。取れない場合は下の手入力欄を使ってください。</p>'; return; }
-  box.innerHTML = "";
-  ports.forEach(function(p){
-    var lab = document.createElement("label");
-    var cb = document.createElement("input"); cb.type="checkbox"; cb.value=p.id; cb.checked = (S.selectedPorts||[]).indexOf(p.id)>=0;
-    var span = document.createElement("span"); span.textContent = p.name+"（スタートから約"+(Math.round(p.distKm*10)/10)+"km"+(p.bikes!=null? "／貸出 "+p.bikes+"台":"")+"）";
-    lab.appendChild(cb); lab.appendChild(span); box.appendChild(lab);
-  });
+  var g=S.geo;
+  function fill(boxId, ports, selected, emptyMsg, labelFor){
+    var box=$(boxId); if(!box) return;
+    if(!ports || !ports.length){ box.innerHTML='<p class="hint">'+emptyMsg+'</p>'; return; }
+    box.innerHTML="";
+    ports.forEach(function(p){
+      var lab=document.createElement("label");
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.value=p.id; cb.checked=(selected||[]).indexOf(p.id)>=0;
+      var span=document.createElement("span"); span.textContent=labelFor(p);
+      lab.appendChild(cb); lab.appendChild(span); box.appendChild(lab);
+    });
+  }
+  fill("portListBorrow", g? borrowCandidates(g):[], S.selectedBorrowPorts,
+    "候補はまだありません。ステップ1で「住所から距離を自動計算」を押すと、スタート地点に近い順に表示されます。",
+    function(p){ return p.name+"（スタートから約"+(Math.round((p.distKm||0)*10)/10)+"km"+(p.bikes!=null? "／貸出 "+p.bikes+"台":"")+"）"; });
+  fill("portListReturn", g? returnCandidates(g):[], S.selectedReturnPorts,
+    "候補はまだありません。ステップ1で「住所から距離を自動計算」を押すと、駅に近い順に表示されます。",
+    function(p){ return p.name+"（駅から約"+(Math.round((p.distStationKm||0)*10)/10)+"km"+(p.docks!=null? "／空きドック "+p.docks:"")+(p.bikes!=null? "／貸出 "+p.bikes+"台":"")+"）"; });
+  if(g && g.portsError){ var bb=$("portListBorrow"); if(bb && !borrowCandidates(g).length) bb.innerHTML='<p class="hint">ポート情報を取得できませんでした。下の手入力欄を使ってください。</p>'; }
 }
 function openSettings(){ fillForm(); $("settingsOverlay").classList.add("open"); setTimeout(initAllMaps,60); }
 /* Maps live inside collapsed folds: when a fold opens, (re)initialise the
@@ -1205,8 +1237,6 @@ if($("useStationPickBtn")) $("useStationPickBtn").addEventListener("click", func
 if($("searchStationOnMapBtn")) $("searchStationOnMapBtn").addEventListener("click", function(){ var q=($("fStationAddr").value.trim()||$("fStation").value.trim()); stationPicker.search(q? (q.indexOf("駅")>=0?q:q+" 駅"):""); });
 if($("useParkingPickBtn")) $("useParkingPickBtn").addEventListener("click", function(){ var pp=parkingPicker.getFromForm(); if(!pp){ $("parkingMapInfo").textContent="まず地図をタップして駐輪場を選んでください。"; return; } S.mapParking=pp; S.parkingLat=pp.lat; S.parkingLon=pp.lon; if(pp.label && !$("fParking").value.trim()) $("fParking").value=pp.label; else if(pp.label) $("fParking").value=pp.label; $("parkingMapInfo").textContent="駐輪場に設定しました — 保存すると駅までの徒歩を自動計算します。"; });
 if($("searchParkingOnMapBtn")) $("searchParkingOnMapBtn").addEventListener("click", function(){ parkingPicker.search($("fParking").value.trim()); });
-if($("useHelloPickBtn")) $("useHelloPickBtn").addEventListener("click", function(){ var pp=helloPicker.getFromForm(); if(!pp){ $("helloMapInfo").textContent="まず地図をタップしてポート付近を選んでください。"; return; } S.mapHello=pp; S.helloLat=pp.lat; S.helloLon=pp.lon; if(pp.label) $("fHelloPortAddr").value=pp.label; $("helloMapInfo").textContent="ポート付近に設定しました。"; });
-if($("searchHelloOnMapBtn")) $("searchHelloOnMapBtn").addEventListener("click", function(){ helloPicker.search($("fHelloPortAddr").value.trim()); });
 $("openSettings").addEventListener("click", openSettings);
 $("emptySettingsBtn").addEventListener("click", openSettings);
 $("cancelBtn").addEventListener("click", closeSettings);
@@ -1226,16 +1256,24 @@ $("saveBtn").addEventListener("click", function(){
   $("eStation").style.display = sta? "none":"block"; if(!sta){ ok=false; }
   if(!ok) return;
   parseNavitimeUrl();
-  var sel = []; $("portList").querySelectorAll("input[type=checkbox]:checked").forEach(function(cb){ sel.push(cb.value); });
+  function collectChecked(id){ var out=[]; var box=$(id); if(box) box.querySelectorAll("input[type=checkbox]:checked").forEach(function(cb){ out.push(cb.value); }); return out; }
+  var selBorrow = collectChecked("portListBorrow");
+  var selReturn = collectChecked("portListReturn");
   S.start=st; S.station=sta; S.stationAddr=$("fStationAddr").value.trim();
   var ms=getMapStartFromForm(); if(ms){ S.mapStart=ms; S.startLat=ms.lat; S.startLon=ms.lon; }
   S.parkingName=$("fParking").value.trim(); S.parkingWalkManual=$("fParkingWalk").value;
   var mpk=parkingPicker.getFromForm(); if(mpk){ S.mapParking=mpk; S.parkingLat=mpk.lat; S.parkingLon=mpk.lon; }
   var mst=stationPicker.getFromForm(); if(mst){ S.mapStation=mst; S.stationLat=mst.lat; S.stationLon=mst.lon; }
-  var mhe=helloPicker.getFromForm(); if(mhe){ S.mapHello=mhe; S.helloLat=mhe.lat; S.helloLon=mhe.lon; }
-  if($("fHelloPortAddr")) S.helloPortAddr=$("fHelloPortAddr").value.trim();
+  /* Port coordinates are not stored: candidates come from start/station proximity. */
+  S.helloPortAddr=""; S.helloLat=null; S.helloLon=null; S.mapHello=null;
   S.manualPorts=$("fPortsManual").value; S.helloWalkManual=$("fHelloWalk").value; S.helloReturnWalkManual=$("fHelloReturnWalk").value;
-  if(sel.length) S.selectedPorts = sel;
+  /* Only overwrite a side when its candidate list was actually shown;
+     otherwise keep the previous selection (e.g. GBFS could not be fetched). */
+  var borrowShown = $("portListBorrow") && $("portListBorrow").querySelectorAll("input[type=checkbox]").length>0;
+  var returnShown = $("portListReturn") && $("portListReturn").querySelectorAll("input[type=checkbox]").length>0;
+  if(borrowShown) S.selectedBorrowPorts = selBorrow;
+  if(returnShown) S.selectedReturnPorts = selReturn;
+  S.selectedPorts = (S.selectedBorrowPorts||[]).slice();
   S.busProxy = $("fBusProxy")? $("fBusProxy").value.trim() : (S.busProxy||"");
   S.busRoutes=collectBusRoutesFromForm();
   if(S.busRoutes.length){ var first=S.busRoutes[0]; S.navitimeUrl=first.navitimeUrl||""; S.customerId=first.customerId||""; S.depCode=first.depCode||""; S.arrCode=first.arrCode||""; S.busWalk=first.busWalk||""; S.busRide=first.busRide||""; S.busWait=first.busWait||""; }
