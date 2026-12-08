@@ -386,12 +386,16 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
       <p class="hint" style="margin-top:6px">NAVITIMEの「乗換時刻表クラウド」接近情報ページのURLに対応しています。URLを貼ると、事業者ID（customerId）と乗車・降車バス停IDを自動で抽出して設定します。東武バスのURLで動作確認していますが、同じ形式のURLであれば他の事業者でも取り込める場合があります（事業者ごとにページ形式が異なるため、取り込めない場合もあります）。候補は複数登録できます。たとえば「駅の東口行き」「駅の西口行き」など行き先ごとに分けて登録すると、ダッシュボードで一番早い候補を自動で選びます。あなたのURLやバス停コードは、このブラウザにだけ保存され、公開ページの例には含まれません。</p>
       <p class="hint">使い方：NAVITIMEで乗りたい区間の接近情報ページを開き、そのURLをコピーして下の候補に貼り付け、「URLからIDを抽出」を押してください。貼り付けた時点でも自動で抽出を試みます。</p>
       <p class="hint"><strong>時刻表チェックについて：</strong>更新のたびに接近情報に加えて発着時刻表（接近ページ内の時刻表・時刻表リンク）も確認します。この時間帯にバスがない（運行終了・次発なし・時刻表にこれ以降の便がない）と分かった候補は、おすすめの候補から外します。通信エラーで確認できない候補は、その旨を表示して +20分で計算し、順位を下げます（エラーなのに最速扱いにはしません）。時刻表も接近情報も確認できない場合は推測で便があることにしません。</p>
+      <p class="hint"><strong>取得方法について（GitHub PagesでCORSエラーが出ていた件）：</strong>NAVITIMEのページは、他のサイトのページからは読み込めない仕様（CORSヘッダーなし）のため、GitHub Pagesのような公開ページからブラウザで直接取得すると必ずブロックされます。あなたのバス停IDを含むURLを公共の中継サービスへ自動送信することはしないため、接近情報を取得するには、下の欄に<strong>ご自身で用意した中継（例：自分のCloudflare Worker）のURL</strong>を設定してください。未設定の場合は直接取得だけを試し、取れなければその旨を表示して順位を下げます。HELLO CYCLINGは公式GBFS（公共交通オープンデータセンター、CORS許可あり）から直接取得するように直しました。</p>
       <div id="busRoutesList"></div>
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" id="addBusRouteBtn">＋ バス候補を追加</button>
         <a href="https://transfer-cloud.navitime.biz/" target="_blank" rel="noopener" style="align-self:center;font-weight:700;color:var(--accent)">NAVITIME 接近情報ページを開く</a>
       </div>
       <p class="hint" id="busParseResult"></p>
+      <label for="fBusProxy">自分の中継（CORSプロキシ）URL ※接近情報をGitHub Pagesで取得するには必要</label>
+      <input type="url" id="fBusProxy" placeholder="例：https://your-worker.example.workers.dev/?url={url}">
+      <p class="hint">ご自身で用意した中継のURLを、{url} を含む形で設定してください（{url} の部分にNAVITIMEのURLが入ります）。NAVITIMEのURL（バス停IDを含む）が送信されるのは、あなたがここに設定した中継先だけです。空欄の場合は中継を使わず、直接取得だけを試します（公開ページではCORSでブロックされ、取得できません）。</p>
       <!-- 旧・単一候補用の隠しフィールド（互換のため保持） -->
       <input type="hidden" id="fNavitime"><input type="hidden" id="fDepCode"><input type="hidden" id="fArrCode">
       <input type="hidden" id="fBusWalk"><input type="hidden" id="fBusRide"><input type="hidden" id="fBusWait">
@@ -446,7 +450,7 @@ var defaults = {
   parkingName:"", parkingWalkManual:"", parkingWalkAuto:null, parkingLat:null, parkingLon:null, mapParking:null,
   helloWalkManual:"", helloReturnWalkManual:"", selectedPorts:[], manualPorts:"", helloPortAddr:"", helloLat:null, helloLon:null, mapHello:null,
   navitimeUrl: "", depCode:"", arrCode:"", customerId:"",
-  busWalk:"", busRide:"", busWait:"", busRoutes:[], refreshSec:60,
+  busWalk:"", busRide:"", busWait:"", busRoutes:[], busProxy:"", refreshSec:60,
   geo:null
 };
 var S = load();
@@ -479,7 +483,7 @@ function parseBusUrlString(u){
     return null;
   }
 }
-var state = { weather:null, busLive:null, busLiveError:false, busLiveByRoute:{}, busDetailByRoute:{}, busAnyError:false, results:null, timer:null, remain:0 };
+var state = { weather:null, busLive:null, busLiveError:false, busLiveByRoute:{}, busDetailByRoute:{}, busAnyError:false, helloError:false, results:null, timer:null, remain:0 };
 var BUS_ERROR_PENALTY = 20;
 var BUS_UNKNOWN_PENALTY = 10;
 
@@ -515,18 +519,36 @@ function osrm(profile, a, b){
 }
 function fallbackRoute(a,b,speedKmh){ var km = haversine(a,b)*1.3; return {min: km/speedKmh*60, km:km, estimated:true}; }
 
-/* HELLO CYCLING GBFS: try public endpoints; never fabricate counts on failure */
+/* HELLO CYCLING GBFS — official feed via the Public Transportation Open Data
+   Center (ODPT): https://api-public.odpt.org/api/v4/gbfs/hellocycling/
+   station_information.json / station_status.json. That host returns
+   Access-Control-Allow-Origin: *, so a browser on GitHub Pages can read it
+   directly. (The previous build also tried gbfs.hellocycling.jp — a host that
+   does not resolve, hence ERR_NAME_NOT_RESOLVED — and a wrong ODPT path with
+   an extra /gbfs segment that 404s. Both are removed.)
+   station_information is ~8MB and mostly static, so it is cached in memory
+   for 6 hours; only the small-er live station_status is refetched each cycle.
+   Never fabricate counts on failure. */
+var HELLO_GBFS_BASE = "https://api-public.odpt.org/api/v4/gbfs/hellocycling";
+var _helloInfoCache = { at:0, stations:null };
+function fetchJsonDirect(url){
+  return fetch(url, {mode:"cors"}).then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); });
+}
 function fetchHelloPorts(){
-  var bases = ["https://gbfs.hellocycling.jp/gbfs", "https://api-public.odpt.org/api/v4/gbfs/hellocycling/gbfs"];
-  function tryBase(i){
-    if(i>=bases.length) return Promise.reject(new Error("gbfs unavailable"));
-    return Promise.all([
-      fetch(bases[i]+"/station_information.json").then(function(r){ if(!r.ok) throw 0; return r.json(); }),
-      fetch(bases[i]+"/station_status.json").then(function(r){ if(!r.ok) throw 0; return r.json(); })
-    ]).catch(function(){ return tryBase(i+1); });
+  var now = Date.now();
+  var infoPromise;
+  if(_helloInfoCache.stations && (now - _helloInfoCache.at) < 6*3600*1000){
+    infoPromise = Promise.resolve(_helloInfoCache.stations);
+  } else {
+    infoPromise = fetchJsonDirect(HELLO_GBFS_BASE+"/station_information.json").then(function(j){
+      var st = (j.data && j.data.stations)||[];
+      if(!st.length) throw new Error("empty station_information");
+      _helloInfoCache = { at: Date.now(), stations: st };
+      return st;
+    });
   }
-  return tryBase(0).then(function(pair){
-    var infos = (pair[0].data && pair[0].data.stations)||[];
+  return Promise.all([ infoPromise, fetchJsonDirect(HELLO_GBFS_BASE+"/station_status.json") ]).then(function(pair){
+    var infos = pair[0]||[];
     var stats = {}; ((pair[1].data && pair[1].data.stations)||[]).forEach(function(s){ stats[s.station_id]=s; });
     return infos.map(function(s){ var st = stats[s.station_id]||{}; return {id:String(s.station_id), name:s.name||"ポート", lat:s.lat, lon:s.lon, bikes:(st.num_bikes_available!=null? st.num_bikes_available:null), docks:(st.num_docks_available!=null? st.num_docks_available:null)}; });
   });
@@ -750,6 +772,50 @@ function fetchWeather(){
 
 /* ---------- Bus live + timetable (NAVITIME approach pages, multiple routes) ---------- */
 function stripHtml(html){ return String(html||"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," "); }
+/* NAVITIME approach pages send no Access-Control-Allow-Origin header, so a
+   browser on another origin (GitHub Pages, this preview) can NEVER read them
+   with a direct fetch — that is the CORS block the user saw. The only relay
+   ever used is one the user explicitly configures themselves (S.busProxy,
+   e.g. their own Cloudflare Worker): the NAVITIME URL embeds the user's own
+   departure/arrival stop IDs, so it is never sent to public third-party
+   relay services automatically. Without a configured relay only the direct
+   fetch is attempted, and failure is reported honestly (status "error").
+   Responses are validated so an error/challenge page is never mistaken for
+   a bus page. */
+function fetchWithTimeout(url, ms){
+  var ctrl = ("AbortController" in window)? new AbortController() : null;
+  var timer = ctrl? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, ms||15000) : null;
+  var opts = { mode:"cors" }; if(ctrl) opts.signal = ctrl.signal;
+  return fetch(url, opts).then(function(r){ if(timer) clearTimeout(timer); return r; }, function(e){ if(timer) clearTimeout(timer); throw e; });
+}
+function busFetchAttempts(url){
+  var list = [];
+  var custom = (S.busProxy||"").trim();
+  if(custom) list.push({ via:"proxy", url: custom.indexOf("{url}")>=0? custom.split("{url}").join(encodeURIComponent(url)) : custom+encodeURIComponent(url) });
+  list.push({ via:"direct", url:url });
+  return list;
+}
+function looksLikeBusPage(html, plain){
+  var head = String(html||"").slice(0,3000);
+  if(/error code: 5\d\d|Attention Required|Just a moment|Access Denied|Enable JavaScript and cookies/i.test(head)) return false;
+  var text = plain || stripHtml(html);
+  if(!text || text.length < 80) return false;
+  return /接近|バス|発車|到着|時刻表|navitime/i.test(text);
+}
+function fetchBusText(url){
+  var attempts = busFetchAttempts(url);
+  function tryAt(i){
+    if(i>=attempts.length) return Promise.reject(new Error("all bus fetch attempts failed"));
+    var at = attempts[i];
+    return fetchWithTimeout(at.url, 15000).then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.text(); }).then(function(text){
+      var html = text;
+      if(at.jsonWrap){ try{ var j = JSON.parse(text); html = (j && j.contents) || ""; }catch(e){ html = ""; } }
+      if(!looksLikeBusPage(html)) throw new Error("unexpected response via "+at.via);
+      return { html: html, via: at.via };
+    }).catch(function(){ return tryAt(i+1); });
+  }
+  return tryAt(0);
+}
 function isNoBusText(text){
   return /運行は終了|本日の運行は終了|本日.*運行.*終了|運行終了しました|バスがありません|接近するバスはありません|接近情報がありません|接近情報はありません|次発.*(ありません|なし)|次のバス.*(ありません|なし)|該当するバス.*(ありません|なし)|本日は.*運行.*(ありません|終了)|サービス.*終了/.test(text);
 }
@@ -781,11 +847,11 @@ function fetchTimetableDetail(route, approachHtml){
   try{ var u=new URL(route.navitimeUrl); if(/approachings?/.test(u.pathname)){ urls.push(u.href.replace(/approachings?/, "timetables")); } }catch(e){}
   function tryUrl(i){
     if(i>=urls.length) return Promise.resolve(null);
-    return fetch(urls[i], {mode:"cors"}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(h){
-      var tx=stripHtml(h);
-      if(isNoBusText(tx)) return { status:"no-bus", reason:"timetable-nobus" };
+    return fetchBusText(urls[i]).then(function(res){
+      var tx=stripHtml(res.html);
+      if(isNoBusText(tx)) return { status:"no-bus", reason:"timetable-nobus", via:res.via };
       var tt=parseTimetableFromText(tx);
-      if(tt) return tt;
+      if(tt){ tt.via=res.via; return tt; }
       return tryUrl(i+1);
     }).catch(function(){ return tryUrl(i+1); });
   }
@@ -793,19 +859,20 @@ function fetchTimetableDetail(route, approachHtml){
 }
 function fetchOneBusLive(route){
   if(!route.navitimeUrl) return Promise.resolve({ status:"none" });
-  return fetch(route.navitimeUrl, {mode:"cors"}).then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.text(); }).then(function(html){
+  return fetchBusText(route.navitimeUrl).then(function(res){
+    var html = res.html;
     var text = stripHtml(html);
-    if(isNoBusText(text)) return { status:"no-bus", reason:"approach-nobus" };
+    if(isNoBusText(text)) return { status:"no-bus", reason:"approach-nobus", via:res.via };
     var m = text.match(/あと約?\s*(\d+)\s*分/);
     var delay = text.match(/約?\s*(\d+)\s*分遅れ/);
     var onTime = /定刻/.test(text);
-    if(m) return { status:"live", waitMin: parseInt(m[1],10), delayMin: delay? parseInt(delay[1],10):0, onTime:onTime };
+    if(m) return { status:"live", waitMin: parseInt(m[1],10), delayMin: delay? parseInt(delay[1],10):0, onTime:onTime, via:res.via };
     /* No live countdown: check the timetable embedded in / linked from the approach page. */
     var ttInline = parseTimetableFromText(text);
-    if(ttInline) return ttInline;
+    if(ttInline){ ttInline.via = res.via; return ttInline; }
     return fetchTimetableDetail(route, html).then(function(tt){
       if(tt) return tt;
-      return { status:"unknown" };
+      return { status:"unknown", via:res.via };
     });
   }).catch(function(){ return { status:"error" }; });
 }
@@ -852,6 +919,7 @@ function compute(){
     var portLine = selPorts.length? selPorts.map(function(p){ return p.name+"（貸出 "+(p.bikes==null?"—":p.bikes)+"台）"; }).join(" / ") : (manualList.length? manualList.join(" / ") : "指定ポートなし（最寄りで計算）");
     var noBikes = selPorts.length && selPorts.every(function(p){ return p.bikes===0; });
     results.hello = { total: noBikes? total+999 : total, unavailable:noBikes, lines:["ポートまで徒歩 約"+Math.round(hWalk)+"分","自転車 約"+Math.round(rideMin)+"分＋手続き 約3分","返却ポート → 駅 徒歩 "+(hRet!=null?"約"+Math.round(hRet)+"分":"—")], status: noBikes? "指定ポートすべて貸出0台のため選べません。" : ("候補ポート："+portLine) };
+    if(state.helloError && !noBikes) results.hello.status += " ※最新のポート情報（GBFS）の取得に失敗したため、台数が古い可能性があります。";
   }
   /* bus multiple candidates — timetable checked, no-bus excluded, errors penalised */
   var routes=getBusRoutes();
@@ -896,10 +964,11 @@ function compute(){
     excludedBus.forEach(function(e){ lines.push((e.route.label||"バス")+"：この時間帯はバスがないため候補から外しました"); });
     if(candidates.length>1) lines.push("一番早い候補「"+(bestC.route.label||"バス")+"」で判定しています");
     var status;
-    if(bestC.detail && bestC.detail.status==="error") status="通信エラー：接近情報・時刻表を取得できませんでした。そのため +"+BUS_ERROR_PENALTY+"分で計算して順位を下げています。取れていないのに最速扱いはしていません。";
-    else if(bestC.detail && bestC.detail.status==="unknown") status="接近情報・時刻表を確認できませんでした。そのため +"+BUS_UNKNOWN_PENALTY+"分で計算して順位を下げています。";
-    else if(bestC.live && bestC.detail && bestC.detail.status==="timetable") status="発着時刻表で判定しています：次発 "+(bestC.detail.nextTime||"—")+"（あと約"+Math.round(bestC.wait)+"分）。候補 "+candidates.length+"件"+(excludedBus.length?"／バスなしで除外 "+excludedBus.length+"件":"")+"。";
-    else if(bestC.live) status="NAVITIME接近情報で判定しています（候補 "+candidates.length+"件中、最速は「"+(bestC.route.label||"バス")+"」"+(excludedBus.length?"／バスなしで除外 "+excludedBus.length+"件":"")+"）。";
+    var viaNote = (bestC.detail && bestC.detail.via==="proxy")? "設定した中継経由で取得しました。" : (bestC.detail && bestC.detail.via==="direct")? "直接取得しました。" : "";
+    if(bestC.detail && bestC.detail.status==="error") status= (S.busProxy? "通信エラー：設定した中継経由でも接近情報・時刻表を取得できませんでした。" : "接近情報を取得できませんでした：NAVITIMEのページはCORSの仕様で公開ページ（GitHub Pages等）から直接読めません。設定のバス欄で、ご自身の中継URLを設定すると取得できるようになります。")+"そのため +"+BUS_ERROR_PENALTY+"分で計算して順位を下げています。取れていないのに最速扱いはしていません。";
+    else if(bestC.detail && bestC.detail.status==="unknown") status="接近情報・時刻表を確認できませんでした。そのため +"+BUS_UNKNOWN_PENALTY+"分で計算して順位を下げています。"+viaNote;
+    else if(bestC.live && bestC.detail && bestC.detail.status==="timetable") status="発着時刻表で判定しています：次発 "+(bestC.detail.nextTime||"—")+"（あと約"+Math.round(bestC.wait)+"分）。候補 "+candidates.length+"件"+(excludedBus.length?"／バスなしで除外 "+excludedBus.length+"件":"")+"。"+viaNote;
+    else if(bestC.live) status="NAVITIME接近情報で判定しています（候補 "+candidates.length+"件中、最速は「"+(bestC.route.label||"バス")+"」"+(excludedBus.length?"／バスなしで除外 "+excludedBus.length+"件":"")+"）。"+viaNote;
     else status="接近情報が取れないため設定した待ち時間で判定しています（候補 "+candidates.length+"件）。";
     results.bus={ total:bestC.total, live:!!bestC.live, penalty:bestC.penalty||0, busError:!!(bestC.detail && bestC.detail.status==="error"), bestLabel:bestC.route.label||"バス", lines:lines, status:status };
   }
@@ -960,7 +1029,7 @@ function refreshAll(){
   startTimer();
   Promise.all([fetchWeather().then(function(w){ if(w) state.weather=w; }), fetchBusLive()]).then(render).catch(render);
   /* refresh GBFS port availability in background */
-  if(S.geo && S.geo.start){ fetchHelloPorts().then(function(ports){ ports.forEach(function(p){ p.distKm = haversine(S.geo.start,p); p.distStationKm = haversine(p,S.geo.station); }); S.geo.allPorts = ports; var near = ports.slice().sort(function(a,b){return a.distKm-b.distKm;}).slice(0,6); S.geo.ports = near; save(); render(); }).catch(function(){}); }
+  if(S.geo && S.geo.start){ fetchHelloPorts().then(function(ports){ state.helloError=false; ports.forEach(function(p){ p.distKm = haversine(S.geo.start,p); p.distStationKm = haversine(p,S.geo.station); }); S.geo.allPorts = ports; var near = ports.slice().sort(function(a,b){return a.distKm-b.distKm;}).slice(0,6); S.geo.ports = near; save(); render(); }).catch(function(){ state.helloError=true; render(); }); }
 }
 
 /* ---------- settings UI ---------- */
@@ -981,6 +1050,7 @@ function fillForm(){
   $("fParking").value=S.parkingName||""; $("fParkingWalk").value=S.parkingWalkManual||"";
   if($("fHelloPortAddr")) $("fHelloPortAddr").value=S.helloPortAddr||"";
   $("fPortsManual").value=S.manualPorts||""; $("fHelloWalk").value=S.helloWalkManual||""; $("fHelloReturnWalk").value=S.helloReturnWalkManual||"";
+  if($("fBusProxy")) $("fBusProxy").value=S.busProxy||"";
   $("fRefresh").value=S.refreshSec||60;
   if(S.geo && S.geo.parkingAutoMin) $("parkingAuto").textContent = "自動計算：駐輪場 → 駅は徒歩 約"+Math.round(S.geo.parkingAutoMin)+"分（目安）";
   renderPortList(); renderBusRoutesForm();
@@ -1118,6 +1188,7 @@ $("saveBtn").addEventListener("click", function(){
   if($("fHelloPortAddr")) S.helloPortAddr=$("fHelloPortAddr").value.trim();
   S.manualPorts=$("fPortsManual").value; S.helloWalkManual=$("fHelloWalk").value; S.helloReturnWalkManual=$("fHelloReturnWalk").value;
   if(sel.length) S.selectedPorts = sel;
+  S.busProxy = $("fBusProxy")? $("fBusProxy").value.trim() : (S.busProxy||"");
   S.busRoutes=collectBusRoutesFromForm();
   if(S.busRoutes.length){ var first=S.busRoutes[0]; S.navitimeUrl=first.navitimeUrl||""; S.customerId=first.customerId||""; S.depCode=first.depCode||""; S.arrCode=first.arrCode||""; S.busWalk=first.busWalk||""; S.busRide=first.busRide||""; S.busWait=first.busWait||""; }
   var rs = parseInt($("fRefresh").value,10); S.refreshSec = isFinite(rs)? Math.min(1800, Math.max(15, rs)) : 60;
