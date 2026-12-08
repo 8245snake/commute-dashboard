@@ -26,6 +26,8 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{
   --bg:#eef1ef; --surface:#ffffff; --surface2:#f6f8f7; --ink:#13201b; --muted:#5b6b64; --line:#d8e0dc;
@@ -129,6 +131,11 @@ summary{cursor:pointer;font-weight:700;padding:6px 0}
 .sheetfoot{position:sticky;bottom:-90px;margin:18px -22px -90px;padding:12px 22px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--surface);border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap}
 .okmsg{display:none;background:#dcfce7;color:#14532d;border-radius:10px;padding:10px 12px;font-weight:700;font-size:.9rem;margin-top:12px}
 @media (prefers-color-scheme: dark){.okmsg{background:#173d24;color:#bbf7d0}}
+.mapwrap{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface2)}
+#startMap{height:320px;width:100%;z-index:1;background:#dbe7e0}
+.maptoolbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px;background:var(--surface);border-top:1px solid var(--line)}
+.mapcoords{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.privacy-note{font-size:.82rem;line-height:1.6;color:var(--muted);background:var(--surface2);border-radius:10px;padding:10px 12px;margin-top:12px}
 
 /* ---------- Widget ---------- */
 #widgetView{display:none}
@@ -220,7 +227,7 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
     <div class="footbar">
       <span id="updatedAt">最終更新: —</span>
       <span>・自動更新: <span id="intervalLabel">60秒</span>ごと</span>
-      <span>・公開用リポジトリ: <span class="mono">commute-dashboard</span>（GitHub Pages）</span>
+      <span>・GitHub Pagesで公開中</span>
       <span class="spacer" style="flex:1"></span>
       <button type="button" id="downloadBtn">GitHub Pages用HTMLをダウンロード</button>
     </div>
@@ -236,22 +243,48 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
 
     <section class="step">
       <h3><span class="badge">必須</span>ステップ1：スタート地点と駅</h3>
+      <p class="privacy-note">このページは公開されています。入力例には個人が特定できる住所・駅・バス停は使っていません。あなたが入力した住所や地点は、このブラウザの中だけに保存され、ページのソースには含まれません。</p>
       <label for="fStart">スタート地点の住所</label>
-      <input type="text" id="fStart" placeholder="例：埼玉県草加市〇〇 1-2-3">
-      <div class="err" id="eStart">スタート地点の住所を入力してください。</div>
+      <input type="text" id="fStart" placeholder="例：〇〇県〇〇市〇〇町 1-2-3">
+      <div class="err" id="eStart">スタート地点を入力するか、地図で地点を選んでください。</div>
       <label for="fStation">最寄り駅</label>
-      <input type="text" id="fStation" placeholder="例：草加駅">
+      <input type="text" id="fStation" placeholder="例：〇〇駅">
       <div class="err" id="eStation">最寄り駅を入力してください。</div>
       <label for="fStationAddr">駅の住所（距離計算の精度が上がります・任意）</label>
-      <input type="text" id="fStationAddr" placeholder="例：埼玉県草加市高砂2丁目">
-      <div style="margin-top:14px"><button type="button" class="primary" id="geocodeBtn">住所から距離を自動計算</button></div>
-      <p class="hint" id="geocodeResult">自動計算すると、徒歩・自転車の距離と時間、近くのサイクルポート候補がここに出ます。</p>
+      <input type="text" id="fStationAddr" placeholder="例：〇〇県〇〇市〇〇 1丁目">
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="primary" id="geocodeBtn">住所から距離を自動計算</button>
+        <button type="button" id="locateBtn">現在地を地図の中心にする</button>
+      </div>
+      <p class="hint" id="geocodeResult">自動計算すると、徒歩・自転車の距離と時間、近くのサイクルポート候補がここに出ます。住所で見つからない場合は、下の地図から直接選んでください。</p>
+
+      <label>地図からスタート地点を選ぶ（住所検索で見つからないとき）</label>
+      <p class="hint" style="margin-top:0">地図をタップ／クリックするとピンが移動します。ピンをドラッグして微調整もできます。決まったら「この地点をスタート地点にする」を押してください。選んだ地点の座標だけを使って距離を計算します。</p>
+      <div class="mapwrap">
+        <div id="startMap" role="application" aria-label="スタート地点を選ぶ地図"></div>
+        <div class="maptoolbar">
+          <button type="button" class="primary" id="useMapPickBtn">この地点をスタート地点にする</button>
+          <button type="button" id="searchOnMapBtn">入力した住所を地図で探す</button>
+          <span class="hint" id="mapPickInfo" style="align-self:center;margin:0">地図上で地点が未選択です。タップすると選択できます。</span>
+        </div>
+      </div>
+      <div class="mapcoords">
+        <div>
+          <label for="fStartLat">緯度（地図選択時に自動入力）</label>
+          <input type="text" id="fStartLat" inputmode="decimal" placeholder="例：35.000000">
+        </div>
+        <div>
+          <label for="fStartLon">経度（地図選択時に自動入力）</label>
+          <input type="text" id="fStartLon" inputmode="decimal" placeholder="例：139.000000">
+        </div>
+      </div>
+      <p class="hint">緯度・経度を直接入力しても使えます。地図が表示されない場合は、緯度・経度を入力して保存してください。</p>
     </section>
 
     <section class="step">
       <h3><span class="badge opt">任意</span>ステップ2：自分の自転車</h3>
       <label for="fParking">駅で停める駐輪場の名前</label>
-      <input type="text" id="fParking" placeholder="例：草加駅東口駐輪場">
+      <input type="text" id="fParking" placeholder="例：〇〇駅前駐輪場">
       <p class="hint">名前から場所を特定し、駐輪場から駅までの徒歩時間を自動計算します（目安）。</p>
       <label for="fParkingWalk">駐輪場 → 駅の徒歩（分）※手入力が常に優先されます</label>
       <input type="number" id="fParkingWalk" min="0" max="60" placeholder="空欄なら自動計算の値を使用">
@@ -263,7 +296,7 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
       <p class="hint" style="margin-top:6px">使うポートだけにチェックを入れてください。チェックしたポートだけで判定します（現実的でないポートは外しておけます）。ポート情報は公開データ（GBFS）から取得を試み、取れない場合は下の手入力欄を使ってください。</p>
       <div class="portlist" id="portList"><p class="hint">「住所から距離を自動計算」を押すと候補が表示されます。</p></div>
       <label for="fPortsManual">ポートの手入力（1行に1ポート：名前,駅からの方角や目印）</label>
-      <textarea id="fPortsManual" rows="3" placeholder="例：草加駅東口ポート,駅前"></textarea>
+      <textarea id="fPortsManual" rows="3" placeholder="例：〇〇駅前ポート,駅前"></textarea>
       <label for="fHelloWalk">借りるポートまでの徒歩（分）</label>
       <input type="number" id="fHelloWalk" min="0" max="60" placeholder="空欄なら自動計算の値を使用">
       <label for="fHelloReturnWalk">返すポートから駅までの徒歩（分）</label>
@@ -272,12 +305,12 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
 
     <section class="step">
       <h3><span class="badge opt">任意</span>ステップ4：東武バス（接近情報）</h3>
-      <p class="hint" style="margin-top:6px">対応しているのは東武バスのみです。NAVITIMEの接近情報ページを開いて、そのURLを貼るだけでバス停を自動で取り込みます。他のバス会社は未対応です。</p>
-      <label for="fNavitime">NAVITIME 接近情報ページのURL</label>
-      <input type="url" id="fNavitime" placeholder="https://transfer-cloud.navitime.biz/tobubus/approachings?...">
+      <p class="hint" style="margin-top:6px">対応しているのは東武バスのみです。NAVITIMEの接近情報ページを開いて、そのURLを貼るだけでバス停を自動で取り込みます。他のバス会社は未対応です。あなたの利用区間が分かるURLやバス停コードは、あなた自身のブラウザにだけ保存され、公開ページの例には含まれません。</p>
+      <label for="fNavitime">NAVITIME 接近情報ページのURL（あなたの区間のもの）</label>
+      <input type="url" id="fNavitime" placeholder="NAVITIMEであなたの区間を開いたときのURLを貼ってください">
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" id="parseUrlBtn">URLからバス停を取り込む</button>
-        <a id="navitimeOpen" href="https://transfer-cloud.navitime.biz/tobubus/approachings?departure-busstop=00311281&arrival-busstop=00311078" target="_blank" rel="noopener" style="align-self:center;font-weight:700;color:var(--accent)">NAVITIMEで開く</a>
+        <a id="navitimeOpen" href="https://transfer-cloud.navitime.biz/tobubus/" target="_blank" rel="noopener" style="align-self:center;font-weight:700;color:var(--accent)">NAVITIME 東武バスを開く</a>
       </div>
       <p class="hint" id="busParseResult"></p>
       <label for="fBusWalk">バス停までの徒歩（分）</label>
@@ -289,9 +322,9 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
       <details>
         <summary>バス停コードを直接入力する（上級者向け）</summary>
         <label for="fDepCode">乗車バス停コード</label>
-        <input type="text" id="fDepCode" inputmode="numeric" placeholder="00311281">
+        <input type="text" id="fDepCode" inputmode="numeric" placeholder="URLを取り込むと自動で入ります">
         <label for="fArrCode">降車バス停コード</label>
-        <input type="text" id="fArrCode" inputmode="numeric" placeholder="00311078">
+        <input type="text" id="fArrCode" inputmode="numeric" placeholder="URLを取り込むと自動で入ります">
       </details>
     </section>
 
@@ -314,12 +347,12 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
 (function(){
 "use strict";
 var LS_KEY = "commute-dashboard-ghp-v1";
-var DEFAULT_NAVITIME = "https://transfer-cloud.navitime.biz/tobubus/approachings?departure-busstop=00311281&arrival-busstop=00311078";
+var DEFAULT_NAVITIME = "";
 var defaults = {
-  start:"", station:"", stationAddr:"",
+  start:"", station:"", stationAddr:"", startLat:null, startLon:null, mapStart:null,
   parkingName:"", parkingWalkManual:"", parkingWalkAuto:null,
   helloWalkManual:"", helloReturnWalkManual:"", selectedPorts:[], manualPorts:"",
-  navitimeUrl: DEFAULT_NAVITIME, depCode:"00311281", arrCode:"00311078",
+  navitimeUrl: "", depCode:"", arrCode:"",
   busWalk:"", busRide:"", busWait:"", refreshSec:60,
   geo:null /* {start:{lat,lon}, station:{lat,lon}, walkMin, walkKm, bikeMin, bikeKm, helloWalkAuto, helloReturnAuto, parkingAutoMin, ports:[{id,name,lat,lon,bikes,docks,distKm}]} */
 };
@@ -375,11 +408,52 @@ function fetchHelloPorts(){
   });
 }
 
+/* ---------- Map picker (Leaflet / OpenStreetMap) ---------- */
+var _map=null, _marker=null, _pendingPick=null;
+function setPendingPick(lat, lon, label){
+  _pendingPick={lat:lat, lon:lon, label:label||""};
+  if($("fStartLat")) $("fStartLat").value = Number(lat).toFixed(6);
+  if($("fStartLon")) $("fStartLon").value = Number(lon).toFixed(6);
+  var info=$("mapPickInfo"); if(info) info.textContent = "選択中：緯度 "+Number(lat).toFixed(5)+" / 経度 "+Number(lon).toFixed(5)+(label? "（"+label.slice(0,60)+"）":"");
+}
+function placeMarker(lat, lon){
+  if(!_map || typeof L==="undefined") return;
+  if(_marker){ _marker.setLatLng([lat,lon]); }
+  else { _marker = L.marker([lat,lon],{draggable:true}).addTo(_map); _marker.on("dragend", function(){ var p=_marker.getLatLng(); setPendingPick(p.lat,p.lng,""); reverseGeocode(p.lat,p.lng); }); }
+}
+function reverseGeocode(lat, lon){
+  return fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat="+lat+"&lon="+lon+"&zoom=18&addressdetails=1",{headers:{"Accept":"application/json"}}).then(function(r){return r.json();}).then(function(j){ if(j && j.display_name){ setPendingPick(lat,lon,j.display_name); } return j; }).catch(function(){});
+}
+function initMap(){
+  var el=$("startMap"); if(!el) return;
+  if(typeof L==="undefined"){ el.innerHTML='<p class="hint" style="padding:14px">地図ライブラリを読み込めませんでした。緯度・経度を直接入力して保存してください。</p>'; return; }
+  if(_map){ setTimeout(function(){ _map.invalidateSize(); },80); return; }
+  try{ L.Icon.Default.mergeOptions({iconRetinaUrl:"https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png", iconUrl:"https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png", shadowUrl:"https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png"}); }catch(e){}
+  var center=[35.6812,139.7671], zoom=13;
+  if(S.mapStart && S.mapStart.lat) { center=[S.mapStart.lat,S.mapStart.lon]; zoom=16; }
+  else if(S.startLat && S.startLon){ center=[S.startLat,S.startLon]; zoom=16; }
+  else if(S.geo && S.geo.start){ center=[S.geo.start.lat,S.geo.start.lon]; zoom=16; }
+  _map=L.map("startMap").setView(center, zoom);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19, attribution:"© OpenStreetMap contributors"}).addTo(_map);
+  if(center && (S.mapStart||S.startLat|| (S.geo&&S.geo.start))){ placeMarker(center[0],center[1]); setPendingPick(center[0],center[1], S.mapStart? S.mapStart.label:""); }
+  _map.on("click", function(e){ placeMarker(e.latlng.lat, e.latlng.lng); setPendingPick(e.latlng.lat, e.latlng.lng, ""); reverseGeocode(e.latlng.lat, e.latlng.lng); });
+  setTimeout(function(){ _map.invalidateSize(); },120);
+}
+function getMapStartFromForm(){
+  var la=num($("fStartLat")? $("fStartLat").value:""), lo=num($("fStartLon")? $("fStartLon").value:"");
+  if(la!=null && lo!=null && la>=-90 && la<=90 && lo>=-180 && lo<=180) return {lat:la, lon:lo, label: _pendingPick? _pendingPick.label:""};
+  if(_pendingPick) return _pendingPick;
+  if(S.mapStart) return S.mapStart;
+  return null;
+}
+
 function runGeocode(){
   var start = $("fStart").value.trim(), station = $("fStation").value.trim(), sAddr = $("fStationAddr").value.trim();
   var res = $("geocodeResult"); res.textContent = "計算中…（住所検索とルート計算を行っています）";
   var pStart, pStation;
-  return geocode(start).then(function(g){ pStart=g; return geocode(sAddr|| (station+" 駅")); }).then(function(g2){
+  var mapStart = getMapStartFromForm();
+  var startPromise = mapStart ? Promise.resolve({lat:mapStart.lat, lon:mapStart.lon, label: mapStart.label||start||"地図で選択した地点"}) : geocode(start);
+  return startPromise.then(function(g){ pStart=g; return geocode(sAddr|| (station+" 駅")); }).then(function(g2){
     pStation=g2;
     return Promise.all([
       osrm("foot", pStart, pStation).catch(function(){ return fallbackRoute(pStart,pStation,4.8); }),
@@ -405,7 +479,7 @@ function runGeocode(){
         return geo;
       });
     });
-  }).catch(function(){ res.textContent = "住所が見つかりませんでした。番地まで含めた正式な住所でお試しください。"; throw new Error("geocode failed"); });
+  }).catch(function(){ res.textContent = "住所が見つかりませんでした。番地まで含めた正式な住所で試すか、下の地図をタップして地点を直接選んでください。地図で選んだ場合は住所検索が失敗しても計算できます。"; throw new Error("geocode failed"); });
 }
 
 /* ---------- weather (Open-Meteo) ---------- */
@@ -525,6 +599,9 @@ function refreshAll(){
 /* ---------- settings UI ---------- */
 function fillForm(){
   $("fStart").value=S.start||""; $("fStation").value=S.station||""; $("fStationAddr").value=S.stationAddr||"";
+  if($("fStartLat")) $("fStartLat").value = S.startLat!=null? S.startLat : (S.mapStart? S.mapStart.lat : (S.geo&&S.geo.start? S.geo.start.lat:""));
+  if($("fStartLon")) $("fStartLon").value = S.startLon!=null? S.startLon : (S.mapStart? S.mapStart.lon : (S.geo&&S.geo.start? S.geo.start.lon:""));
+  if(S.mapStart) _pendingPick = S.mapStart;
   $("fParking").value=S.parkingName||""; $("fParkingWalk").value=S.parkingWalkManual||"";
   $("fPortsManual").value=S.manualPorts||""; $("fHelloWalk").value=S.helloWalkManual||""; $("fHelloReturnWalk").value=S.helloReturnWalkManual||"";
   $("fNavitime").value=S.navitimeUrl||DEFAULT_NAVITIME; $("fDepCode").value=S.depCode||""; $("fArrCode").value=S.arrCode||"";
@@ -544,7 +621,7 @@ function renderPortList(){
     lab.appendChild(cb); lab.appendChild(span); box.appendChild(lab);
   });
 }
-function openSettings(){ fillForm(); $("settingsOverlay").classList.add("open"); }
+function openSettings(){ fillForm(); $("settingsOverlay").classList.add("open"); setTimeout(initMap,60); }
 function closeSettings(){ $("settingsOverlay").classList.remove("open"); }
 
 function parseNavitimeUrl(){
@@ -556,6 +633,24 @@ function parseNavitimeUrl(){
   }catch(e){ out.textContent = "URLの形式が正しくありません。"; return false; }
 }
 
+/* Map picker buttons */
+if($("useMapPickBtn")) $("useMapPickBtn").addEventListener("click", function(){
+  var p=getMapStartFromForm();
+  if(!p){ $("mapPickInfo").textContent="まず地図をタップして地点を選んでください。"; return; }
+  S.mapStart=p; S.startLat=p.lat; S.startLon=p.lon;
+  if(p.label) $("fStart").value=p.label;
+  else if(!$("fStart").value.trim()) $("fStart").value="地図で選択した地点（"+Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5)+"）";
+  $("mapPickInfo").textContent="スタート地点に設定しました："+$("fStart").value.slice(0,70)+" — 保存すると距離を計算します。";
+  $("eStart").style.display="none";
+});
+if($("searchOnMapBtn")) $("searchOnMapBtn").addEventListener("click", function(){
+  var q=$("fStart").value.trim(); if(!q){ $("mapPickInfo").textContent="住所欄に入力してから押してください。"; return; }
+  geocode(q).then(function(g){ initMap(); if(_map){ _map.setView([g.lat,g.lon],16); placeMarker(g.lat,g.lon); setPendingPick(g.lat,g.lon,g.label); } }).catch(function(){ $("mapPickInfo").textContent="住所が見つかりませんでした。地図を直接タップして選んでください。"; });
+});
+if($("locateBtn")) $("locateBtn").addEventListener("click", function(){
+  if(!navigator.geolocation){ $("mapPickInfo").textContent="このブラウザでは現在地が使えません。地図をタップして選んでください。"; return; }
+  navigator.geolocation.getCurrentPosition(function(pos){ initMap(); var la=pos.coords.latitude, lo=pos.coords.longitude; if(_map){ _map.setView([la,lo],16); placeMarker(la,lo); } setPendingPick(la,lo,""); reverseGeocode(la,lo); }, function(){ $("mapPickInfo").textContent="現在地を取得できませんでした。地図をタップして選んでください。"; }, {timeout:8000});
+});
 $("openSettings").addEventListener("click", openSettings);
 $("emptySettingsBtn").addEventListener("click", openSettings);
 $("cancelBtn").addEventListener("click", closeSettings);
@@ -570,12 +665,15 @@ $("downloadBtn").addEventListener("click", function(){
 $("saveBtn").addEventListener("click", function(){
   var ok = true;
   var st = $("fStart").value.trim(), sta = $("fStation").value.trim();
+  var mapStartEarly = getMapStartFromForm();
+  if(!st && mapStartEarly){ st = mapStartEarly.label || ("地図で選択した地点（"+Number(mapStartEarly.lat).toFixed(5)+", "+Number(mapStartEarly.lon).toFixed(5)+"）"); $("fStart").value=st; }
   $("eStart").style.display = st? "none":"block"; if(!st){ ok=false; $("fStart").scrollIntoView({block:"center"}); }
   $("eStation").style.display = sta? "none":"block"; if(!sta){ ok=false; }
   if(!ok) return;
   if($("fNavitime").value.trim()) parseNavitimeUrl();
   var sel = []; $("portList").querySelectorAll("input[type=checkbox]:checked").forEach(function(cb){ sel.push(cb.value); });
   S.start=st; S.station=sta; S.stationAddr=$("fStationAddr").value.trim();
+  var ms=getMapStartFromForm(); if(ms){ S.mapStart=ms; S.startLat=ms.lat; S.startLon=ms.lon; }
   S.parkingName=$("fParking").value.trim(); S.parkingWalkManual=$("fParkingWalk").value;
   S.manualPorts=$("fPortsManual").value; S.helloWalkManual=$("fHelloWalk").value; S.helloReturnWalkManual=$("fHelloReturnWalk").value;
   if(sel.length) S.selectedPorts = sel;
