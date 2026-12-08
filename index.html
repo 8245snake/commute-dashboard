@@ -125,6 +125,10 @@ label{display:block;font-weight:700;font-size:.9rem;margin:14px 0 6px}
 .step .badge.opt{background:var(--muted)}
 details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
 summary{cursor:pointer;font-weight:700;padding:6px 0}
+.stepstat{font-size:.78rem;color:var(--muted);font-weight:400;margin-left:6px}
+details.mapfold,details.explain{border:1px solid var(--line);border-radius:12px;padding:8px 14px 12px;margin-top:14px;background:var(--surface2)}
+details.mapfold>summary,details.explain>summary{padding:6px 0;font-size:.95rem}
+details.mapfold .mapwrap{margin-top:10px}
 .portlist{display:grid;gap:6px;margin-top:8px}
 .portlist label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:.9rem;margin:0;background:var(--surface2);padding:10px 12px;border-radius:10px;min-height:44px}
 .portlist input[type="checkbox"]{width:20px;height:20px;margin-top:2px;flex:none}
@@ -287,34 +291,37 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
       <div class="err" id="eStation">最寄り駅を入力してください。</div>
       <label for="fStationAddr">駅の住所（距離計算の精度が上がります・任意）</label>
       <input type="text" id="fStationAddr" placeholder="例：〇〇県〇〇市〇〇 1丁目">
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="primary" id="geocodeBtn">住所から距離を自動計算</button>
+        <button type="button" id="locateBtn">現在地をスタート地点にする</button>
+      </div>
+      <p class="hint" id="geocodeResult">自動計算すると、徒歩・自転車の距離と時間、近くのサイクルポート候補がここに出ます。住所で見つからない場合は、下の「地図でスタート地点を選ぶ」から直接選んでください。</p>
+      <details class="mapfold" id="stationMapFold">
+      <summary>地図で駅の場所を選ぶ（任意・住所で特定できれば不要）</summary>
       <div class="mapwrap">
         <div id="stationMap" role="application" aria-label="駅の場所を選ぶ地図"></div>
         <div class="maptoolbar">
           <button type="button" class="primary" id="useStationPickBtn">この地点を駅にする</button>
           <button type="button" id="searchStationOnMapBtn">入力した駅・住所を地図で探す</button>
           <button type="button" class="map-expand" data-expand="station">⛶ 大きく表示して選ぶ（スマホ向け）</button>
-          <span class="hint" id="stationMapInfo" style="align-self:center;margin:0">駅の地図：未選択です。タップで選べます。スマホでは「大きく表示」がおすすめです（地図を動かすと中央のピンに合います）。</span>
+          <span class="hint" id="stationMapInfo" style="align-self:center;margin:0">駅の地図：未選択です。タップで選べます。</span>
         </div>
       </div>
       <div class="mapcoords">
         <div><label for="fStationLat">駅の緯度（地図選択時に自動入力）</label><input type="text" id="fStationLat" inputmode="decimal" placeholder="例：35.000000"></div>
         <div><label for="fStationLon">駅の経度（地図選択時に自動入力）</label><input type="text" id="fStationLon" inputmode="decimal" placeholder="例：139.000000"></div>
       </div>
-      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="primary" id="geocodeBtn">住所から距離を自動計算</button>
-        <button type="button" id="locateBtn">現在地を地図の中心にする</button>
-      </div>
-      <p class="hint" id="geocodeResult">自動計算すると、徒歩・自転車の距離と時間、近くのサイクルポート候補がここに出ます。住所で見つからない場合は、下の地図から直接選んでください。</p>
-
-      <label>地図からスタート地点を選ぶ（住所検索で見つからないとき）</label>
-      <p class="hint" style="margin-top:0">スマホでは「大きく表示して選ぶ」がおすすめです。全画面で地図をスワイプすると中央のピンがその場所に合うので、小さなピンを指でドラッグする必要はありません。住所・地名で検索して候補から選ぶこともできます。小さな地図ではタップ／クリックでも選べます。決まったら確定ボタンを押してください。</p>
+      </details>
+      <details class="mapfold" id="startMapFold">
+      <summary>地図でスタート地点を選ぶ（住所検索で見つからないとき）</summary>
+      <p class="hint" style="margin-top:0">スマホでは「大きく表示して選ぶ」がおすすめです。全画面で地図をスワイプすると中央のピンがその場所に合います。小さな地図ではタップ／クリックでも選べます。</p>
       <div class="mapwrap">
         <div id="startMap" role="application" aria-label="スタート地点を選ぶ地図"></div>
         <div class="maptoolbar">
           <button type="button" class="primary" id="useMapPickBtn">この地点をスタート地点にする</button>
           <button type="button" id="searchOnMapBtn">入力した住所を地図で探す</button>
           <button type="button" class="map-expand" data-expand="start">⛶ 大きく表示して選ぶ（スマホ向け）</button>
-          <span class="hint" id="mapPickInfo" style="align-self:center;margin:0">地図上で地点が未選択です。タップすると選択できます。スマホでは「大きく表示」がおすすめです（地図を動かすと中央のピンに合います）。</span>
+          <span class="hint" id="mapPickInfo" style="align-self:center;margin:0">地図上で地点が未選択です。タップすると選択できます。</span>
         </div>
       </div>
       <div class="mapcoords">
@@ -328,13 +335,16 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
         </div>
       </div>
       <p class="hint">緯度・経度を直接入力しても使えます。地図が表示されない場合は、緯度・経度を入力して保存してください。</p>
+      </details>
     </section>
 
     <section class="step">
-      <h3><span class="badge opt">任意</span>ステップ2：自分の自転車</h3>
+      <h3><span class="badge opt">任意</span>ステップ2：自分の自転車<span class="stepstat" id="statParking"></span></h3>
       <label for="fParking">駅で停める駐輪場の名前・住所</label>
       <input type="text" id="fParking" placeholder="例：〇〇駅前駐輪場 ／ 〇〇県〇〇市〇〇 1-2">
-      <p class="hint">名前・住所から場所を特定し、駐輪場から駅までの徒歩時間を自動計算します（目安）。住所で見つからない場合は下の地図で直接選んでください。</p>
+      <p class="hint">名前・住所から場所を特定し、駐輪場から駅までの徒歩時間を自動計算します（目安）。</p>
+      <details class="mapfold">
+      <summary>地図で駐輪場を選ぶ（住所で見つからないとき）</summary>
       <div class="mapwrap">
         <div id="parkingMap" role="application" aria-label="駐輪場の場所を選ぶ地図"></div>
         <div class="maptoolbar">
@@ -348,18 +358,20 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
         <div><label for="fParkingLat">駐輪場の緯度（地図選択時に自動入力）</label><input type="text" id="fParkingLat" inputmode="decimal" placeholder="例：35.000000"></div>
         <div><label for="fParkingLon">駐輪場の経度（地図選択時に自動入力）</label><input type="text" id="fParkingLon" inputmode="decimal" placeholder="例：139.000000"></div>
       </div>
+      </details>
       <label for="fParkingWalk">駐輪場 → 駅の徒歩（分）※手入力が常に優先されます</label>
       <input type="number" id="fParkingWalk" min="0" max="60" placeholder="空欄なら自動計算の値を使用">
       <p class="hint" id="parkingAuto"></p>
     </section>
 
     <section class="step">
-      <h3><span class="badge opt">任意</span>ステップ3：HELLO CYCLING のポート</h3>
-      <p class="hint" style="margin-top:6px">使うポートだけにチェックを入れてください。チェックしたポートだけで判定します（現実的でないポートは外しておけます）。ポート情報は公開データ（GBFS）から取得を試み、取れない場合は下の手入力欄を使ってください。</p>
+      <h3><span class="badge opt">任意</span>ステップ3：HELLO CYCLING のポート<span class="stepstat" id="statHello"></span></h3>
+      <p class="hint" style="margin-top:6px">使うポートだけにチェックを入れてください。チェックしたポートだけで判定します。ポート情報は公開データ（GBFS）から取得を試み、取れない場合は下の手入力欄を使ってください。</p>
       <div class="portlist" id="portList"><p class="hint">「住所から距離を自動計算」を押すと候補が表示されます。</p></div>
       <label for="fHelloPortAddr">よく使うポートの住所（任意・地図でも選べます）</label>
       <input type="text" id="fHelloPortAddr" placeholder="例：〇〇県〇〇市〇〇 1-2（ポート付近）">
-      <p class="hint">住所で見つからない場合は下の地図で直接選んでください。選んだ地点は目安計算に使います。</p>
+      <details class="mapfold">
+      <summary>地図でポート付近を選ぶ（住所で見つからないとき）</summary>
       <div class="mapwrap">
         <div id="helloMap" role="application" aria-label="ポート付近の場所を選ぶ地図"></div>
         <div class="maptoolbar">
@@ -373,6 +385,7 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
         <div><label for="fHelloLat">ポート付近の緯度（地図選択時に自動入力）</label><input type="text" id="fHelloLat" inputmode="decimal" placeholder="例：35.000000"></div>
         <div><label for="fHelloLon">ポート付近の経度（地図選択時に自動入力）</label><input type="text" id="fHelloLon" inputmode="decimal" placeholder="例：139.000000"></div>
       </div>
+      </details>
       <label for="fPortsManual">ポートの手入力（1行に1ポート：名前,駅からの方角や目印）</label>
       <textarea id="fPortsManual" rows="3" placeholder="例：〇〇駅前ポート,駅前"></textarea>
       <label for="fHelloWalk">借りるポートまでの徒歩（分）</label>
@@ -382,11 +395,14 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
     </section>
 
     <section class="step">
-      <h3><span class="badge opt">任意</span>ステップ4：バス（接近情報）</h3>
-      <p class="hint" style="margin-top:6px">NAVITIMEの「乗換時刻表クラウド」接近情報ページのURLに対応しています。URLを貼ると、事業者ID（customerId）と乗車・降車バス停IDを自動で抽出して設定します。東武バスのURLで動作確認していますが、同じ形式のURLであれば他の事業者でも取り込める場合があります（事業者ごとにページ形式が異なるため、取り込めない場合もあります）。候補は複数登録できます。たとえば「駅の東口行き」「駅の西口行き」など行き先ごとに分けて登録すると、ダッシュボードで一番早い候補を自動で選びます。あなたのURLやバス停コードは、このブラウザにだけ保存され、公開ページの例には含まれません。</p>
-      <p class="hint">使い方：NAVITIMEで乗りたい区間の接近情報ページを開き、そのURLをコピーして下の候補に貼り付け、「URLからIDを抽出」を押してください。貼り付けた時点でも自動で抽出を試みます。</p>
-      <p class="hint"><strong>時刻表チェックについて：</strong>更新のたびに接近情報に加えて発着時刻表（接近ページ内の時刻表・時刻表リンク）も確認します。この時間帯にバスがない（運行終了・次発なし・時刻表にこれ以降の便がない）と分かった候補は、おすすめの候補から外します。通信エラーで確認できない候補は、その旨を表示して +20分で計算し、順位を下げます（エラーなのに最速扱いにはしません）。時刻表も接近情報も確認できない場合は推測で便があることにしません。</p>
-      <p class="hint"><strong>取得方法について（GitHub PagesでCORSエラーが出ていた件）：</strong>NAVITIMEのページは、他のサイトのページからは読み込めない仕様（CORSヘッダーなし）のため、GitHub Pagesのような公開ページからブラウザで直接取得すると必ずブロックされます。あなたのバス停IDを含むURLを公共の中継サービスへ自動送信することはしないため、接近情報を取得するには、下の欄に<strong>ご自身で用意した中継（例：自分のCloudflare Worker）のURL</strong>を設定してください。未設定の場合は直接取得だけを試し、取れなければその旨を表示して順位を下げます。HELLO CYCLINGは公式GBFS（公共交通オープンデータセンター、CORS許可あり）から直接取得するように直しました。</p>
+      <h3><span class="badge opt">任意</span>ステップ4：バス（接近情報）<span class="stepstat" id="statBus"></span></h3>
+      <p class="hint" style="margin-top:6px">NAVITIMEの接近情報ページのURLを候補に貼るだけです。事業者IDと乗車・降車バス停IDはURLから自動で抽出します。候補は複数登録でき（例：東口行き／西口行き）、ダッシュボードでは一番早い候補を自動で選びます。</p>
+      <details class="explain">
+      <summary>使い方としくみ（時刻表チェック・中継について）</summary>
+      <p class="hint">使い方：NAVITIMEで乗りたい区間の接近情報ページを開き、そのURLをコピーして候補に貼り付け、「URLからIDを抽出」を押してください。貼り付けた時点でも自動で抽出を試みます。東武バスのURLで動作確認していますが、同じ形式（乗換時刻表クラウド）のURLであれば他の事業者でも取り込める場合があります。あなたのURLやバス停コードは、このブラウザにだけ保存されます。</p>
+      <p class="hint"><strong>時刻表チェック：</strong>更新のたびに接近情報に加えて発着時刻表も確認します。この時間帯にバスがない（運行終了・次発なし）と分かった候補はおすすめから外します。通信エラーで確認できない候補は、その旨を表示して +20分で計算し、順位を下げます（エラーなのに最速扱いにはしません）。</p>
+      <p class="hint"><strong>取得方法：</strong>NAVITIMEのページはCORSヘッダーを返さないため、GitHub Pagesのような公開ページからブラウザで直接取得すると必ずブロックされます。バス停IDを含むURLを公共の中継サービスへ自動送信することはしないので、接近情報を使うには下の欄にご自身で用意した中継（例：自分のCloudflare Worker）のURLを設定してください。未設定の場合は直接取得だけを試し、取れなければその旨を表示して順位を下げます。</p>
+      </details>
       <div id="busRoutesList"></div>
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" id="addBusRouteBtn">＋ バス候補を追加</button>
@@ -395,14 +411,14 @@ html[data-hatch-size="small"] #widgetView .w-extra{display:none}
       <p class="hint" id="busParseResult"></p>
       <label for="fBusProxy">自分の中継（CORSプロキシ）URL ※接近情報をGitHub Pagesで取得するには必要</label>
       <input type="url" id="fBusProxy" placeholder="例：https://your-worker.example.workers.dev/?url={url}">
-      <p class="hint">ご自身で用意した中継のURLを、{url} を含む形で設定してください（{url} の部分にNAVITIMEのURLが入ります）。NAVITIMEのURL（バス停IDを含む）が送信されるのは、あなたがここに設定した中継先だけです。空欄の場合は中継を使わず、直接取得だけを試します（公開ページではCORSでブロックされ、取得できません）。</p>
+      <p class="hint">{url} を含む形で設定してください（その部分にNAVITIMEのURLが入ります）。送信されるのは、ここに設定したあなたの中継先だけです。空欄の場合は中継を使いません。</p>
       <!-- 旧・単一候補用の隠しフィールド（互換のため保持） -->
       <input type="hidden" id="fNavitime"><input type="hidden" id="fDepCode"><input type="hidden" id="fArrCode">
       <input type="hidden" id="fBusWalk"><input type="hidden" id="fBusRide"><input type="hidden" id="fBusWait">
     </section>
 
     <section class="step">
-      <h3><span class="badge opt">表示</span>ステップ5：自動更新</h3>
+      <h3><span class="badge opt">表示</span>ステップ5：自動更新<span class="stepstat" id="statRefresh"></span></h3>
       <label for="fRefresh">自動更新の間隔（秒）</label>
       <input type="number" id="fRefresh" min="15" max="1800" step="15">
       <p class="hint">初期値は60秒（1分）です。横画面（フルHD想定）では、ダッシュボードはスクロールなしで1画面に収まります。</p>
@@ -512,12 +528,38 @@ function geocode(q){
     .then(function(r){ return r.json(); })
     .then(function(j){ if(j && j.length) return {lat:parseFloat(j[0].lat), lon:parseFloat(j[0].lon), label:j[0].display_name}; throw new Error("not found"); });
 }
+/* Routing: the public OSRM demo server (router.project-osrm.org) ignores the
+   requested profile — foot and bike return exactly the same car durations as
+   driving (verified 2026-12-09: identical duration/distance for all three
+   profiles), which is why a 1.3 km walk was estimated at ~3 minutes
+   (car speed). The FOSSGIS routing server (routing.openstreetmap.de) runs
+   separate routed-foot / routed-bike profiles with realistic speeds and
+   sends Access-Control-Allow-Origin: *, so it is used instead. */
+var ROUTE_BASE = { foot:"https://routing.openstreetmap.de/routed-foot/route/v1/driving/", bike:"https://routing.openstreetmap.de/routed-bike/route/v1/driving/" };
+var ROUTE_SPEED = { foot:4.8, bike:14 };
 function osrm(profile, a, b){
-  return fetch("https://router.project-osrm.org/route/v1/"+profile+"/"+a.lon+","+a.lat+";"+b.lon+","+b.lat+"?overview=false")
+  return fetch(ROUTE_BASE[profile]+a.lon+","+a.lat+";"+b.lon+","+b.lat+"?overview=false")
     .then(function(r){ return r.json(); })
-    .then(function(j){ if(j && j.routes && j.routes.length) return {min:j.routes[0].duration/60, km:j.routes[0].distance/1000}; throw new Error("no route"); });
+    .then(function(j){
+      if(j && j.routes && j.routes.length){
+        var km=j.routes[0].distance/1000, min=j.routes[0].duration/60, speed=ROUTE_SPEED[profile];
+        /* Sanity check: if the returned duration implies an impossible speed
+           for this mode (e.g. a car profile answering again), recompute the
+           time from the route distance at the standard speed rather than
+           trusting it. */
+        if(!(km>0) || !(min>0) || km/min*60 > speed*1.8) return {min: km/speed*60, km:km, estimated:true};
+        return {min:min, km:km};
+      }
+      throw new Error("no route");
+    });
 }
 function fallbackRoute(a,b,speedKmh){ var km = haversine(a,b)*1.3; return {min: km/speedKmh*60, km:km, estimated:true}; }
+function routePair(a,b){
+  return Promise.all([
+    osrm("foot", a, b).catch(function(){ return fallbackRoute(a,b,ROUTE_SPEED.foot); }),
+    osrm("bike", a, b).catch(function(){ return fallbackRoute(a,b,ROUTE_SPEED.bike); })
+  ]);
+}
 
 /* HELLO CYCLING GBFS — official feed via the Public Transportation Open Data
    Center (ODPT): https://api-public.odpt.org/api/v4/gbfs/hellocycling/
@@ -730,11 +772,8 @@ function runGeocode(){
   var stationPromise = mapStation ? Promise.resolve({lat:mapStation.lat, lon:mapStation.lon, label: mapStation.label||sAddr||station}) : geocode(sAddr|| (station+" 駅"));
   return startPromise.then(function(g){ pStart=g; return stationPromise; }).then(function(g2){
     pStation=g2;
-    return Promise.all([
-      osrm("foot", pStart, pStation).catch(function(){ return fallbackRoute(pStart,pStation,4.8); }),
-      osrm("bike", pStart, pStation).catch(function(){ return fallbackRoute(pStart,pStation,14); })
-    ]).then(function(routes){
-      var geo = { start:pStart, station:pStation, walkMin:routes[0].min, walkKm:routes[0].km, walkEst:!!routes[0].estimated, bikeMin:routes[1].min, bikeKm:routes[1].km, bikeEst:!!routes[1].estimated, ports:[], helloWalkAuto:null, helloReturnAuto:null, parkingAutoMin:null };
+    return routePair(pStart, pStation).then(function(routes){
+      var geo = { start:pStart, station:pStation, walkMin:routes[0].min, walkKm:routes[0].km, walkEst:!!routes[0].estimated, bikeMin:routes[1].min, bikeKm:routes[1].km, bikeEst:!!routes[1].estimated, ports:[], helloWalkAuto:null, helloReturnAuto:null, parkingAutoMin:null, routeV2:true };
       var extra = [];
       var parkingName = $("fParking").value.trim();
       var mapParking = parkingPicker.getFromForm();
@@ -1052,6 +1091,10 @@ function fillForm(){
   $("fPortsManual").value=S.manualPorts||""; $("fHelloWalk").value=S.helloWalkManual||""; $("fHelloReturnWalk").value=S.helloReturnWalkManual||"";
   if($("fBusProxy")) $("fBusProxy").value=S.busProxy||"";
   $("fRefresh").value=S.refreshSec||60;
+  if($("statParking")) $("statParking").textContent = S.parkingName? "設定済み："+S.parkingName : "未設定でもOK";
+  if($("statHello")) $("statHello").textContent = (S.selectedPorts&&S.selectedPorts.length)? S.selectedPorts.length+"件のポートを選択中" : "未設定でもOK";
+  if($("statBus")) $("statBus").textContent = getBusRoutes().length? getBusRoutes().length+"件の候補を登録済み" : "未設定でもOK";
+  if($("statRefresh")) $("statRefresh").textContent = "現在 "+(S.refreshSec||60)+"秒ごと";
   if(S.geo && S.geo.parkingAutoMin) $("parkingAuto").textContent = "自動計算：駐輪場 → 駅は徒歩 約"+Math.round(S.geo.parkingAutoMin)+"分（目安）";
   renderPortList(); renderBusRoutesForm();
 }
@@ -1068,9 +1111,9 @@ function buildBusRouteCard(rt,idx){
   +'<label>NAVITIME 接近情報ページのURL</label><input type="url" data-f="navitimeUrl" placeholder="NAVITIMEでこの候補の区間を開いたときのURLを貼ってください" value="'+esc(rt.navitimeUrl||"")+'">'
   +'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-parse>URLからIDを抽出して設定</button></div>'
   +'<div class="extracted" data-extracted></div>'
-  +'<div class="grid2"><div><label>事業者ID（customerId）※URLから自動抽出</label><input type="text" data-f="customerId" placeholder="例：tobubus" value="'+esc(rt.customerId||"")+'"></div><div></div>'
-  +'<div><label>乗車バス停ID ※URLから自動抽出</label><input type="text" data-f="depCode" inputmode="numeric" placeholder="自動で入ります" value="'+esc(rt.depCode||"")+'"></div>'
-  +'<div><label>降車バス停ID ※URLから自動抽出</label><input type="text" data-f="arrCode" inputmode="numeric" placeholder="自動で入ります" value="'+esc(rt.arrCode||"")+'"></div></div>'
+  +'<details><summary>IDの詳細（URLから自動で入ります）</summary><div class="grid2"><div><label>事業者ID（customerId）</label><input type="text" data-f="customerId" placeholder="例：tobubus" value="'+esc(rt.customerId||"")+'"></div><div></div>'
+  +'<div><label>乗車バス停ID</label><input type="text" data-f="depCode" inputmode="numeric" placeholder="自動で入ります" value="'+esc(rt.depCode||"")+'"></div>'
+  +'<div><label>降車バス停ID</label><input type="text" data-f="arrCode" inputmode="numeric" placeholder="自動で入ります" value="'+esc(rt.arrCode||"")+'"></div></div></details>'
   +'<div class="grid2"><div><label>バス停までの徒歩（分）</label><input type="number" data-f="busWalk" min="0" max="60" placeholder="例：5" value="'+esc(rt.busWalk||"")+'"></div>'
   +'<div><label>バス乗車時間（分）</label><input type="number" data-f="busRide" min="1" max="120" placeholder="例：6" value="'+esc(rt.busRide||"")+'"></div>'
   +'<div><label>平均の待ち時間（分）※接近情報が取れないとき</label><input type="number" data-f="busWait" min="0" max="60" placeholder="例：8" value="'+esc(rt.busWait||"")+'"></div></div>';
@@ -1116,6 +1159,9 @@ function renderPortList(){
   });
 }
 function openSettings(){ fillForm(); $("settingsOverlay").classList.add("open"); setTimeout(initAllMaps,60); }
+/* Maps live inside collapsed folds: when a fold opens, (re)initialise the
+   maps and fix their size, since Leaflet measures 0 while hidden. */
+document.querySelectorAll("details.mapfold").forEach(function(d){ d.addEventListener("toggle", function(){ if(d.open) setTimeout(initAllMaps,60); }); });
 function closeSettings(){ $("settingsOverlay").classList.remove("open"); }
 
 function parseNavitimeUrl(){
@@ -1136,10 +1182,12 @@ if($("useMapPickBtn")) $("useMapPickBtn").addEventListener("click", function(){
   $("eStart").style.display="none";
 });
 if($("searchOnMapBtn")) $("searchOnMapBtn").addEventListener("click", function(){
+  var fold=$("startMapFold"); if(fold) fold.open=true;
   var q=$("fStart").value.trim(); if(!q){ $("mapPickInfo").textContent="住所欄に入力してから押してください。"; return; }
   geocode(q).then(function(g){ initMap(); if(_map){ _map.setView([g.lat,g.lon],16); placeMarker(g.lat,g.lon); setPendingPick(g.lat,g.lon,g.label); } }).catch(function(){ $("mapPickInfo").textContent="住所が見つかりませんでした。地図を直接タップして選んでください。"; });
 });
 if($("locateBtn")) $("locateBtn").addEventListener("click", function(){
+  var fold=$("startMapFold"); if(fold) fold.open=true;
   if(!navigator.geolocation){ $("mapPickInfo").textContent="このブラウザでは現在地が使えません。地図をタップして選んでください。"; return; }
   navigator.geolocation.getCurrentPosition(function(pos){ initMap(); var la=pos.coords.latitude, lo=pos.coords.longitude; if(_map){ _map.setView([la,lo],16); placeMarker(la,lo); } setPendingPick(la,lo,""); reverseGeocode(la,lo); }, function(){ $("mapPickInfo").textContent="現在地を取得できませんでした。地図をタップして選んでください。"; }, {timeout:8000});
 });
@@ -1201,6 +1249,17 @@ $("saveBtn").addEventListener("click", function(){
 });
 
 /* ---------- init ---------- */
+/* One-time repair: geo cached by older builds holds walking/cycling times
+   computed from the OSRM demo server's car durations (a 1.3 km walk showed
+   as ~3 min). Recompute the route times once from the stored start/station
+   coordinates with the corrected routing, then keep the repaired values. */
+if(S.geo && S.geo.start && S.geo.station && !S.geo.routeV2){
+  routePair(S.geo.start, S.geo.station).then(function(routes){
+    S.geo.walkMin=routes[0].min; S.geo.walkKm=routes[0].km; S.geo.walkEst=!!routes[0].estimated;
+    S.geo.bikeMin=routes[1].min; S.geo.bikeKm=routes[1].km; S.geo.bikeEst=!!routes[1].estimated;
+    S.geo.routeV2=true; save(); render();
+  }).catch(function(){});
+}
 tickClock(); render(); startTimer();
 if(S.start && S.station){ refreshAll(); }
 })();
