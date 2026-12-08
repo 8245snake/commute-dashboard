@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>駅までの移動ダッシュボード（GitHub Pages用）</title>
+<script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1ef; --surface:#ffffff; --surface2:#f6f8f7; --ink:#13201b; --muted:#5b6b64; --line:#d8e0dc;
+  --accent:#0b6e5d; --accent-ink:#fff; --walk:#2563eb; --bike:#15803d; --hello:#db2777; --bus:#b45309;
+  --warn:#b45309; --bad:#b91c1c; --good:#15803d; --chip:#e6efec;
+  --shadow:0 10px 28px rgba(19,32,27,.10); --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0d1411; --surface:#16201b; --surface2:#1b2822; --ink:#eef5f1; --muted:#9db0a6; --line:#2b3d35; --chip:#22332c; --shadow:0 10px 28px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:36px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:700}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.ghost{background:transparent}
+input[type="text"],input[type="number"],input[type="url"],textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+label{display:block;font-weight:700;font-size:.9rem;margin:14px 0 6px}
+.hint{font-size:.82rem;color:var(--muted);font-weight:400;line-height:1.55;margin-top:4px}
+.err{color:var(--bad);font-size:.85rem;font-weight:700;margin-top:6px;display:none}
+.mono{font-family:"IBM Plex Mono",monospace}
+
+/* ---------- App layout ---------- */
+#appView{max-width:1560px;margin:0 auto;padding:14px 18px 28px}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.topbar h1{font-size:1.15rem;margin:0;font-weight:900;letter-spacing:.01em}
+.topbar .spacer{flex:1}
+.clock{font-family:"IBM Plex Mono",monospace;font-size:1.3rem;font-weight:700}
+.refreshmeta{font-size:.8rem;color:var(--muted)}
+.progress{height:4px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 12px}
+.progress i{display:block;height:100%;background:var(--accent);width:100%;transition:width 1s linear}
+
+.hero{display:grid;grid-template-columns:1.25fr .9fr;gap:14px;margin-bottom:14px}
+.best{background:var(--ink);color:var(--bg);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+@media (prefers-color-scheme: dark){.best{background:#e8f2ed;color:#122019}}
+.best .k{font-size:.82rem;font-weight:700;opacity:.75}
+.best .name{font-size:clamp(1.9rem,4vw,3rem);font-weight:900;line-height:1.15;margin:4px 0}
+.best .why{font-size:.95rem;line-height:1.6;opacity:.9}
+.best .bigtime{position:absolute;right:20px;top:16px;text-align:right}
+.best .bigtime .t{font-family:"IBM Plex Mono",monospace;font-size:2rem;font-weight:700}
+.best .bigtime .l{font-size:.75rem;opacity:.75}
+.weather{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.weather h2{font-size:.95rem;margin:0 0 10px}
+.wgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center}
+.wgrid .cell{background:var(--surface2);border-radius:12px;padding:10px 6px}
+.wgrid .v{font-family:"IBM Plex Mono",monospace;font-size:1.35rem;font-weight:700}
+.wgrid .l{font-size:.75rem;color:var(--muted)}
+.rainflag{margin-top:10px;font-size:.85rem;font-weight:700;padding:8px 12px;border-radius:10px;background:var(--chip);display:none}
+.rainflag.on{display:block;background:#fde68a;color:#78350f}
+@media (prefers-color-scheme: dark){.rainflag.on{background:#573f08;color:#fde68a}}
+
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;position:relative}
+.card.rank1{outline:3px solid var(--accent);outline-offset:-1px}
+.card .rank{position:absolute;top:12px;right:14px;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.8rem;background:var(--chip);border-radius:99px;padding:3px 10px}
+.card h3{margin:0;font-size:1.02rem;display:flex;align-items:center;gap:8px;padding-right:52px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.card .total{font-family:"IBM Plex Mono",monospace;font-size:2rem;font-weight:700;line-height:1}
+.card .total small{font-size:.85rem;font-family:"Noto Sans JP",sans-serif;font-weight:700;color:var(--muted)}
+.card ul{margin:0;padding:0;list-style:none;font-size:.86rem;line-height:1.75;color:var(--muted)}
+.card ul b{color:var(--ink)}
+.card .status{font-size:.85rem;font-weight:700;padding:8px 10px;border-radius:10px;background:var(--surface2);line-height:1.5}
+.card .status.bad{background:#fee2e2;color:#7f1d1d}
+@media (prefers-color-scheme: dark){.card .status.bad{background:#4a1616;color:#fecaca}}
+.card a{color:var(--accent);font-weight:700;font-size:.85rem}
+.penalty{color:var(--bad);font-weight:700}
+.footbar{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.82rem;color:var(--muted)}
+.empty{background:var(--surface);border:2px dashed var(--line);border-radius:var(--radius);padding:26px;text-align:center;margin-bottom:14px}
+.empty p{margin:6px 0;color:var(--muted);line-height:1.7}
+
+/* ---------- Full HD landscape: one screen, no scroll ---------- */
+@media (orientation:landscape) and (min-width:1100px) and (min-height:620px){
+  html,body{height:100%}
+  #appView{height:100dvh;display:flex;flex-direction:column;padding:12px 20px 14px;overflow:hidden}
+  .hero{margin-bottom:12px;flex:none}
+  .best{padding:14px 20px}
+  .best .name{font-size:2.1rem}
+  .weather{padding:12px 16px}
+  .cards{flex:1;min-height:0}
+  .card{overflow:hidden}
+  .card .total{font-size:1.8rem}
+  .footbar{margin-top:10px;flex:none}
+  .progress{margin:8px 0 10px}
+}
+
+/* ---------- Settings overlay ---------- */
+.overlay{position:fixed;inset:0;background:rgba(10,18,15,.55);display:none;z-index:50;padding:14px}
+.overlay.open{display:block}
+.sheet{background:var(--bg);max-width:860px;margin:0 auto;max-height:calc(100dvh - 28px);overflow:auto;border-radius:20px;padding:22px 22px 90px;position:relative}
+.sheet h2{margin:0 0 4px;font-size:1.25rem}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:14px}
+.step h3{margin:0 0 4px;font-size:1rem}
+.step .badge{display:inline-block;background:var(--accent);color:#fff;font-size:.72rem;font-weight:900;border-radius:99px;padding:2px 9px;margin-right:8px;vertical-align:2px}
+.step .badge.opt{background:var(--muted)}
+details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;padding:6px 0}
+.portlist{display:grid;gap:6px;margin-top:8px}
+.portlist label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:.9rem;margin:0;background:var(--surface2);padding:10px 12px;border-radius:10px;min-height:44px}
+.portlist input[type="checkbox"]{width:20px;height:20px;margin-top:2px;flex:none}
+.sheetfoot{position:sticky;bottom:-90px;margin:18px -22px -90px;padding:12px 22px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--surface);border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap}
+.okmsg{display:none;background:#dcfce7;color:#14532d;border-radius:10px;padding:10px 12px;font-weight:700;font-size:.9rem;margin-top:12px}
+@media (prefers-color-scheme: dark){.okmsg{background:#173d24;color:#bbf7d0}}
+
+/* ---------- Widget ---------- */
+#widgetView{display:none}
+html[data-hatch-view="widget"] #appView{display:none}
+html[data-hatch-view="widget"] #widgetView{display:block;padding:16px;font-family:"Noto Sans JP",sans-serif;color:var(--ink)}
+#widgetView .w-best{font-size:30px;line-height:34px;font-weight:700}
+#widgetView .w-sub{font-size:14px;line-height:20px;color:var(--muted);margin-top:4px}
+html[data-hatch-size="small"] #widgetView .w-extra{display:none}
+@media (max-width:900px){ .hero{grid-template-columns:1fr} .cards{grid-template-columns:1fr 1fr} }
+@media (max-width:560px){ .cards{grid-template-columns:1fr} .wgrid{grid-template-columns:1fr 1fr 1fr} }
+</style>
+</head>
+<body>
+
+<section id="widgetView" aria-label="ウィジェット">
+  <div class="w-best" id="wBest">駅までのおすすめ</div>
+  <div class="w-sub" id="wSub">アプリを開いて設定すると表示されます</div>
+  <div class="w-sub w-extra" id="wExtra"></div>
+</section>
+
+<main id="appView">
+  <div class="topbar">
+    <h1>駅までの移動ダッシュボード</h1>
+    <span class="refreshmeta" id="routeLabel">未設定</span>
+    <span class="spacer"></span>
+    <span class="clock" id="clock">--:--</span>
+    <span class="refreshmeta">次回更新まで <span class="mono" id="countdown">--</span>秒</span>
+    <button type="button" id="refreshBtn">今すぐ更新</button>
+    <button type="button" id="openSettings" class="primary">設定</button>
+  </div>
+  <div class="progress"><i id="progressBar"></i></div>
+
+  <div class="empty" id="emptyState">
+    <strong style="font-size:1.1rem">まずはスタート地点と最寄り駅を設定してください</strong>
+    <p>スタート地点はこのブラウザに保存され、次回からは自動で読み込まれます。<br>住所を入れると、駅までの徒歩・自転車の距離と時間を自動計算します。</p>
+    <button type="button" class="primary" id="emptySettingsBtn">設定をはじめる</button>
+  </div>
+
+  <div id="dash" style="display:none">
+    <div class="hero">
+      <div class="best">
+        <div class="k">いまのおすすめ</div>
+        <div class="name" id="bestName">—</div>
+        <div class="why" id="bestWhy">計算中…</div>
+        <div class="bigtime"><div class="t" id="bestTime">--分</div><div class="l">駅まで（目安）</div></div>
+      </div>
+      <div class="weather">
+        <h2>天気（スタート地点） <span class="mono" id="weatherSrc" style="color:var(--muted);font-size:.75rem"></span></h2>
+        <div class="wgrid">
+          <div class="cell"><div class="v" id="wTemp">--°</div><div class="l">現在の気温</div></div>
+          <div class="cell"><div class="v" id="wAm">--%</div><div class="l">午前 6–12時 雨確率（最大）</div></div>
+          <div class="cell"><div class="v" id="wPm">--%</div><div class="l">午後 12–18時 雨確率（最大）</div></div>
+        </div>
+        <div class="rainflag" id="rainFlag">☂ 午前・午後のどちらかで雨の見込みのため、自分の自転車は順位を下げています（+25分で計算）</div>
+      </div>
+    </div>
+
+    <div class="cards">
+      <article class="card" id="card-walk">
+        <span class="rank" data-rank></span>
+        <h3><span class="dot" style="background:var(--walk)"></span>徒歩</h3>
+        <div class="total" data-total>--<small> 分</small></div>
+        <ul data-lines><li>計算中…</li></ul>
+        <div class="status" data-status>—</div>
+      </article>
+      <article class="card" id="card-bike">
+        <span class="rank" data-rank></span>
+        <h3><span class="dot" style="background:var(--bike)"></span>自分の自転車</h3>
+        <div class="total" data-total>--<small> 分</small></div>
+        <ul data-lines><li>計算中…</li></ul>
+        <div class="status" data-status>—</div>
+      </article>
+      <article class="card" id="card-hello">
+        <span class="rank" data-rank></span>
+        <h3><span class="dot" style="background:var(--hello)"></span>HELLO CYCLING</h3>
+        <div class="total" data-total>--<small> 分</small></div>
+        <ul data-lines><li>計算中…</li></ul>
+        <div class="status" data-status>—</div>
+      </article>
+      <article class="card" id="card-bus">
+        <span class="rank" data-rank></span>
+        <h3><span class="dot" style="background:var(--bus)"></span>東武バス</h3>
+        <div class="total" data-total>--<small> 分</small></div>
+        <ul data-lines><li>計算中…</li></ul>
+        <div class="status" data-status>—</div>
+      </article>
+    </div>
+
+    <div class="footbar">
+      <span id="updatedAt">最終更新: —</span>
+      <span>・自動更新: <span id="intervalLabel">60秒</span>ごと</span>
+      <span>・公開用リポジトリ: <span class="mono">commute-dashboard</span>（GitHub Pages）</span>
+      <span class="spacer" style="flex:1"></span>
+      <button type="button" id="downloadBtn">GitHub Pages用HTMLをダウンロード</button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= Settings ================= -->
+<div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-label="設定">
+  <div class="sheet">
+    <h2>設定</h2>
+    <p class="hint" style="margin:0">上から順に入力すれば完了します。保存した内容はこのブラウザに残り、次回からは自動で読み込まれます。</p>
+    <div class="okmsg" id="saveOk">保存しました。ダッシュボードを更新します。</div>
+
+    <section class="step">
+      <h3><span class="badge">必須</span>ステップ1：スタート地点と駅</h3>
+      <label for="fStart">スタート地点の住所</label>
+      <input type="text" id="fStart" placeholder="例：埼玉県草加市〇〇 1-2-3">
+      <div class="err" id="eStart">スタート地点の住所を入力してください。</div>
+      <label for="fStation">最寄り駅</label>
+      <input type="text" id="fStation" placeholder="例：草加駅">
+      <div class="err" id="eStation">最寄り駅を入力してください。</div>
+      <label for="fStationAddr">駅の住所（距離計算の精度が上がります・任意）</label>
+      <input type="text" id="fStationAddr" placeholder="例：埼玉県草加市高砂2丁目">
+      <div style="margin-top:14px"><button type="button" class="primary" id="geocodeBtn">住所から距離を自動計算</button></div>
+      <p class="hint" id="geocodeResult">自動計算すると、徒歩・自転車の距離と時間、近くのサイクルポート候補がここに出ます。</p>
+    </section>
+
+    <section class="step">
+      <h3><span class="badge opt">任意</span>ステップ2：自分の自転車</h3>
+      <label for="fParking">駅で停める駐輪場の名前</label>
+      <input type="text" id="fParking" placeholder="例：草加駅東口駐輪場">
+      <p class="hint">名前から場所を特定し、駐輪場から駅までの徒歩時間を自動計算します（目安）。</p>
+      <label for="fParkingWalk">駐輪場 → 駅の徒歩（分）※手入力が常に優先されます</label>
+      <input type="number" id="fParkingWalk" min="0" max="60" placeholder="空欄なら自動計算の値を使用">
+      <p class="hint" id="parkingAuto"></p>
+    </section>
+
+    <section class="step">
+      <h3><span class="badge opt">任意</span>ステップ3：HELLO CYCLING のポート</h3>
+      <p class="hint" style="margin-top:6px">使うポートだけにチェックを入れてください。チェックしたポートだけで判定します（現実的でないポートは外しておけます）。ポート情報は公開データ（GBFS）から取得を試み、取れない場合は下の手入力欄を使ってください。</p>
+      <div class="portlist" id="portList"><p class="hint">「住所から距離を自動計算」を押すと候補が表示されます。</p></div>
+      <label for="fPortsManual">ポートの手入力（1行に1ポート：名前,駅からの方角や目印）</label>
+      <textarea id="fPortsManual" rows="3" placeholder="例：草加駅東口ポート,駅前"></textarea>
+      <label for="fHelloWalk">借りるポートまでの徒歩（分）</label>
+      <input type="number" id="fHelloWalk" min="0" max="60" placeholder="空欄なら自動計算の値を使用">
+      <label for="fHelloReturnWalk">返すポートから駅までの徒歩（分）</label>
+      <input type="number" id="fHelloReturnWalk" min="0" max="60" placeholder="空欄なら自動計算の値を使用">
+    </section>
+
+    <section class="step">
+      <h3><span class="badge opt">任意</span>ステップ4：東武バス（接近情報）</h3>
+      <p class="hint" style="margin-top:6px">対応しているのは東武バスのみです。NAVITIMEの接近情報ページを開いて、そのURLを貼るだけでバス停を自動で取り込みます。他のバス会社は未対応です。</p>
+      <label for="fNavitime">NAVITIME 接近情報ページのURL</label>
+      <input type="url" id="fNavitime" placeholder="https://transfer-cloud.navitime.biz/tobubus/approachings?...">
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="parseUrlBtn">URLからバス停を取り込む</button>
+        <a id="navitimeOpen" href="https://transfer-cloud.navitime.biz/tobubus/approachings?departure-busstop=00311281&arrival-busstop=00311078" target="_blank" rel="noopener" style="align-self:center;font-weight:700;color:var(--accent)">NAVITIMEで開く</a>
+      </div>
+      <p class="hint" id="busParseResult"></p>
+      <label for="fBusWalk">バス停までの徒歩（分）</label>
+      <input type="number" id="fBusWalk" min="0" max="60" placeholder="例：5">
+      <label for="fBusRide">バス乗車時間（分）</label>
+      <input type="number" id="fBusRide" min="1" max="120" placeholder="例：6">
+      <label for="fBusWait">平均の待ち時間（分）※接近情報が取れないときの目安</label>
+      <input type="number" id="fBusWait" min="0" max="60" placeholder="例：8">
+      <details>
+        <summary>バス停コードを直接入力する（上級者向け）</summary>
+        <label for="fDepCode">乗車バス停コード</label>
+        <input type="text" id="fDepCode" inputmode="numeric" placeholder="00311281">
+        <label for="fArrCode">降車バス停コード</label>
+        <input type="text" id="fArrCode" inputmode="numeric" placeholder="00311078">
+      </details>
+    </section>
+
+    <section class="step">
+      <h3><span class="badge opt">表示</span>ステップ5：自動更新</h3>
+      <label for="fRefresh">自動更新の間隔（秒）</label>
+      <input type="number" id="fRefresh" min="15" max="1800" step="15">
+      <p class="hint">初期値は60秒（1分）です。横画面（フルHD想定）では、ダッシュボードはスクロールなしで1画面に収まります。</p>
+    </section>
+
+    <div class="sheetfoot">
+      <button type="button" class="primary" id="saveBtn" style="min-width:140px">保存する</button>
+      <button type="button" class="ghost" id="cancelBtn">キャンセル</button>
+      <button type="button" class="ghost" id="resetBtn">設定をすべて消す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var LS_KEY = "commute-dashboard-ghp-v1";
+var DEFAULT_NAVITIME = "https://transfer-cloud.navitime.biz/tobubus/approachings?departure-busstop=00311281&arrival-busstop=00311078";
+var defaults = {
+  start:"", station:"", stationAddr:"",
+  parkingName:"", parkingWalkManual:"", parkingWalkAuto:null,
+  helloWalkManual:"", helloReturnWalkManual:"", selectedPorts:[], manualPorts:"",
+  navitimeUrl: DEFAULT_NAVITIME, depCode:"00311281", arrCode:"00311078",
+  busWalk:"", busRide:"", busWait:"", refreshSec:60,
+  geo:null /* {start:{lat,lon}, station:{lat,lon}, walkMin, walkKm, bikeMin, bikeKm, helloWalkAuto, helloReturnAuto, parkingAutoMin, ports:[{id,name,lat,lon,bikes,docks,distKm}]} */
+};
+var S = load();
+var state = { weather:null, busLive:null, busLiveError:false, results:null, timer:null, remain:0 };
+
+function load(){
+  try{ var raw = localStorage.getItem(LS_KEY); if(raw){ var p = JSON.parse(raw); var o = {}; for(var k in defaults) o[k] = (p[k]!==undefined? p[k]: defaults[k]); return o; } }catch(e){}
+  var o2={}; for(var k2 in defaults) o2[k2]=defaults[k2]; return o2;
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function $(id){ return document.getElementById(id); }
+function num(v){ var n = parseFloat(v); return isFinite(n)? n : null; }
+function haversine(a,b){ var R=6371, dLa=(b.lat-a.lat)*Math.PI/180, dLo=(b.lon-a.lon)*Math.PI/180; var s=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2); return 2*R*Math.asin(Math.sqrt(s)); }
+function fmtMin(m){ return m==null? "--" : String(Math.round(m)); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+/* ---------- clock & refresh loop ---------- */
+function tickClock(){
+  var d=new Date(); $("clock").textContent = String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  if(state.timer){ state.remain--; if(state.remain<0) state.remain=0; $("countdown").textContent = state.remain; var total = Math.max(15, S.refreshSec||60); $("progressBar").style.width = (total? (state.remain/total*100):0)+"%"; if(state.remain<=0){ refreshAll(); } }
+}
+setInterval(tickClock, 1000);
+function startTimer(){ state.remain = Math.max(15, S.refreshSec||60); state.timer = true; $("intervalLabel").textContent = state.remain+"秒"; }
+
+/* ---------- geocoding & routing ---------- */
+function geocode(q){
+  return fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q="+encodeURIComponent(q), {headers:{"Accept":"application/json"}})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if(j && j.length) return {lat:parseFloat(j[0].lat), lon:parseFloat(j[0].lon), label:j[0].display_name}; throw new Error("not found"); });
+}
+function osrm(profile, a, b){
+  return fetch("https://router.project-osrm.org/route/v1/"+profile+"/"+a.lon+","+a.lat+";"+b.lon+","+b.lat+"?overview=false")
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if(j && j.routes && j.routes.length) return {min:j.routes[0].duration/60, km:j.routes[0].distance/1000}; throw new Error("no route"); });
+}
+function fallbackRoute(a,b,speedKmh){ var km = haversine(a,b)*1.3; return {min: km/speedKmh*60, km:km, estimated:true}; }
+
+/* HELLO CYCLING GBFS: try public endpoints; never fabricate counts on failure */
+function fetchHelloPorts(){
+  var bases = ["https://gbfs.hellocycling.jp/gbfs", "https://api-public.odpt.org/api/v4/gbfs/hellocycling/gbfs"];
+  function tryBase(i){
+    if(i>=bases.length) return Promise.reject(new Error("gbfs unavailable"));
+    return Promise.all([
+      fetch(bases[i]+"/station_information.json").then(function(r){ if(!r.ok) throw 0; return r.json(); }),
+      fetch(bases[i]+"/station_status.json").then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    ]).catch(function(){ return tryBase(i+1); });
+  }
+  return tryBase(0).then(function(pair){
+    var infos = (pair[0].data && pair[0].data.stations)||[];
+    var stats = {}; ((pair[1].data && pair[1].data.stations)||[]).forEach(function(s){ stats[s.station_id]=s; });
+    return infos.map(function(s){ var st = stats[s.station_id]||{}; return {id:String(s.station_id), name:s.name||"ポート", lat:s.lat, lon:s.lon, bikes:(st.num_bikes_available!=null? st.num_bikes_available:null), docks:(st.num_docks_available!=null? st.num_docks_available:null)}; });
+  });
+}
+
+function runGeocode(){
+  var start = $("fStart").value.trim(), station = $("fStation").value.trim(), sAddr = $("fStationAddr").value.trim();
+  var res = $("geocodeResult"); res.textContent = "計算中…（住所検索とルート計算を行っています）";
+  var pStart, pStation;
+  return geocode(start).then(function(g){ pStart=g; return geocode(sAddr|| (station+" 駅")); }).then(function(g2){
+    pStation=g2;
+    return Promise.all([
+      osrm("foot", pStart, pStation).catch(function(){ return fallbackRoute(pStart,pStation,4.8); }),
+      osrm("bike", pStart, pStation).catch(function(){ return fallbackRoute(pStart,pStation,14); })
+    ]).then(function(routes){
+      var geo = { start:pStart, station:pStation, walkMin:routes[0].min, walkKm:routes[0].km, walkEst:!!routes[0].estimated, bikeMin:routes[1].min, bikeKm:routes[1].km, bikeEst:!!routes[1].estimated, ports:[], helloWalkAuto:null, helloReturnAuto:null, parkingAutoMin:null };
+      var extra = [];
+      var parkingName = $("fParking").value.trim();
+      if(parkingName){ extra.push(geocode(parkingName).then(function(pg){ geo.parkingAutoMin = Math.max(1, haversine(pg,pStation)*1.25/4.8*60); $("parkingAuto").textContent = "自動計算：駐輪場 → 駅は徒歩 約"+Math.round(geo.parkingAutoMin)+"分（目安）"; }).catch(function(){ $("parkingAuto").textContent = "駐輪場の場所を特定できませんでした。徒歩時間を手入力してください。"; })); }
+      extra.push(fetchHelloPorts().then(function(ports){
+        ports.forEach(function(p){ p.distKm = haversine(pStart,p); });
+        ports.sort(function(a,b){ return a.distKm-b.distKm; });
+        geo.ports = ports.slice(0,6);
+        if(geo.ports.length){ var near = geo.ports[0]; geo.helloWalkAuto = Math.max(1, near.distKm*1.25/4.8*60); }
+        ports.forEach(function(p){ p.distStationKm = haversine(p,pStation); });
+        var byStation = ports.slice().sort(function(a,b){ return a.distStationKm-b.distStationKm; });
+        if(byStation.length){ geo.helloReturnAuto = Math.max(1, byStation[0].distStationKm*1.25/4.8*60); geo.returnPortName = byStation[0].name; }
+      }).catch(function(){ geo.portsError = true; }));
+      return Promise.all(extra).then(function(){
+        S.geo = geo;
+        res.textContent = "自動計算できました：徒歩 約"+Math.round(geo.walkKm*10)/10+"km・約"+Math.round(geo.walkMin)+"分／自転車 約"+Math.round(geo.bikeKm*10)/10+"km・約"+Math.round(geo.bikeMin)+"分"+(geo.walkEst||geo.bikeEst?"（一部は直線距離からの推定）":"")+(geo.portsError?"。HELLO CYCLINGのポート情報は取得できませんでした（手入力欄をご利用ください）。":"");
+        renderPortList();
+        return geo;
+      });
+    });
+  }).catch(function(){ res.textContent = "住所が見つかりませんでした。番地まで含めた正式な住所でお試しください。"; throw new Error("geocode failed"); });
+}
+
+/* ---------- weather (Open-Meteo) ---------- */
+function fetchWeather(){
+  if(!S.geo || !S.geo.start) return Promise.resolve(null);
+  var u = "https://api.open-meteo.com/v1/forecast?latitude="+S.geo.start.lat+"&longitude="+S.geo.start.lon+"&hourly=precipitation_probability&current=temperature_2m,weather_code&timezone=Asia%2FTokyo&forecast_days=1";
+  return fetch(u).then(function(r){ return r.json(); }).then(function(j){
+    var times = j.hourly.time, probs = j.hourly.precipitation_probability;
+    function maxRange(h1,h2){ var m=null; for(var i=0;i<times.length;i++){ var h = parseInt(times[i].slice(11,13),10); if(h>=h1 && h<h2 && probs[i]!=null){ m = (m==null? probs[i] : Math.max(m, probs[i])); } } return m; }
+    return { temp: j.current? j.current.temperature_2m : null, am: maxRange(6,12), pm: maxRange(12,18) };
+  }).catch(function(){ return null; });
+}
+
+/* ---------- Tobu Bus live (NAVITIME) ---------- */
+function fetchBusLive(){
+  state.busLive = null; state.busLiveError = false;
+  if(!S.navitimeUrl) return Promise.resolve();
+  return fetch(S.navitimeUrl, {mode:"cors"}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(html){
+    var text = html.replace(/<[^>]+>/g," ");
+    var m = text.match(/あと約?\s*(\d+)\s*分/);
+    var delay = text.match(/約?\s*(\d+)\s*分遅れ/);
+    var onTime = /定刻/.test(text);
+    if(m){ state.busLive = { waitMin: parseInt(m[1],10), delayMin: delay? parseInt(delay[1],10):0, onTime:onTime }; }
+    else { state.busLiveError = true; }
+  }).catch(function(){ state.busLiveError = true; });
+}
+
+/* ---------- judgement ---------- */
+function compute(){
+  var g = S.geo;
+  var rainAm = state.weather && state.weather.am!=null && state.weather.am>=50;
+  var rainPm = state.weather && state.weather.pm!=null && state.weather.pm>=50;
+  var rain = !!(rainAm || rainPm);
+  var results = {};
+  /* walk */
+  if(g){ results.walk = { total:g.walkMin, lines:["距離 約"+(Math.round(g.walkKm*10)/10)+"km","所要 約"+Math.round(g.walkMin)+"分"+(g.walkEst?"（直線推定）":"")], status:"天気の影響を受けにくい確実な手段です。" }; }
+  /* own bike */
+  if(g){
+    var parkWalk = num(S.parkingWalkManual); if(parkWalk==null) parkWalk = g.parkingAutoMin;
+    var bikeTotal = g.bikeMin + (parkWalk||0);
+    var pen = rain? 25:0;
+    results.bike = { total:bikeTotal+pen, raw:bikeTotal, penalty:pen, lines:["自転車 約"+Math.round(g.bikeMin)+"分（約"+(Math.round(g.bikeKm*10)/10)+"km）","駐輪場 → 駅 徒歩 "+(parkWalk!=null? "約"+Math.round(parkWalk)+"分"+(num(S.parkingWalkManual)==null?"（自動計算）":"（手入力）"):"未設定（0分で計算）")], status: rain? "雨の見込み（"+(rainAm?"午前":"")+(rainAm&&rainPm?"・":"")+(rainPm?"午後":"")+"）のため +25分で順位を下げています。" : "雨のペナルティはありません。" };
+  }
+  /* hello cycling */
+  var hWalk = num(S.helloWalkManual); if(hWalk==null && g) hWalk = g.helloWalkAuto;
+  var hRet = num(S.helloReturnWalkManual); if(hRet==null && g) hRet = g.helloReturnAuto;
+  var selPorts = [];
+  if(g && g.ports && S.selectedPorts && S.selectedPorts.length){ selPorts = g.ports.concat(g.allPorts||[]).filter(function(p){ return S.selectedPorts.indexOf(p.id)>=0; }); }
+  var manualList = (S.manualPorts||"").split("\n").map(function(s){return s.trim();}).filter(Boolean);
+  if(g && (hWalk!=null)){
+    var rideMin = Math.max(3, g.bikeMin*0.9);
+    var total = hWalk + rideMin + (hRet||0) + 3;
+    var portLine = selPorts.length? selPorts.map(function(p){ return p.name+"（貸出 "+(p.bikes==null?"—":p.bikes)+"台）"; }).join(" / ") : (manualList.length? manualList.join(" / ") : "指定ポートなし（最寄りで計算）");
+    var noBikes = selPorts.length && selPorts.every(function(p){ return p.bikes===0; });
+    results.hello = { total: noBikes? total+999 : total, unavailable:noBikes, lines:["ポートまで徒歩 約"+Math.round(hWalk)+"分","自転車 約"+Math.round(rideMin)+"分＋手続き 約3分","返却ポート → 駅 徒歩 "+(hRet!=null?"約"+Math.round(hRet)+"分":"—")], status: noBikes? "指定ポートすべて貸出0台のため選べません。" : ("候補ポート："+portLine) };
+  }
+  /* bus */
+  var bWalk = num(S.busWalk), bRide = num(S.busRide), bWait = num(S.busWait);
+  if(bWalk!=null || state.busLive){
+    var wait = state.busLive? state.busLive.waitMin : (bWait||0);
+    var ride = bRide||6;
+    var totalB = (bWalk||0) + wait + ride;
+    results.bus = { total: totalB, live: !!state.busLive, lines:["バス停まで徒歩 "+(bWalk!=null? "約"+Math.round(bWalk)+"分":"—"), state.busLive? ("接近情報：あと約"+wait+"分で発車"+(state.busLive.delayMin? "（約"+state.busLive.delayMin+"分遅れ）":(state.busLive.onTime?"（定刻）":""))) : "接近情報は取得できませんでした（平均待ち時間で計算）","乗車 約"+Math.round(ride)+"分"], status: state.busLive? "NAVITIME接近情報（実況）で判定しています。" : "接近情報が取れない環境のため、時刻表ベースの目安で判定しています。数字は作らず設定値のみ使用しています。" };
+  }
+  return { results:results, rain:rain, rainAm:rainAm, rainPm:rainPm };
+}
+
+function render(){
+  var has = !!(S.start && S.station);
+  $("emptyState").style.display = has? "none":"block";
+  $("dash").style.display = has? "block":"none";
+  if(!has) return;
+  $("routeLabel").textContent = S.start + " → " + S.station;
+  if(state.weather){
+    $("wTemp").textContent = state.weather.temp!=null? Math.round(state.weather.temp)+"°" : "--°";
+    $("wAm").textContent = state.weather.am!=null? state.weather.am+"%" : "--%";
+    $("wPm").textContent = state.weather.pm!=null? state.weather.pm+"%" : "--%";
+    $("weatherSrc").textContent = "Open-Meteo";
+  }
+  var c = compute(); state.results = c;
+  $("rainFlag").className = "rainflag" + (c.rain? " on":"");
+  var order = Object.keys(c.results).map(function(k){ return {k:k, total:c.results[k].total}; }).sort(function(a,b){ return a.total-b.total; });
+  var names = { walk:"徒歩", bike:"自分の自転車", hello:"HELLO CYCLING", bus:"東武バス" };
+  order.forEach(function(o, idx){
+    var card = $("card-"+o.k); if(!card) return;
+    card.className = "card" + (idx===0? " rank1":"");
+    card.querySelector("[data-rank]").textContent = (idx+1)+"位";
+    var r = c.results[o.k];
+    card.querySelector("[data-total]").innerHTML = fmtMin(r.total)+"<small> 分"+(r.penalty?"（雨 +"+r.penalty+"）":"")+"</small>";
+    card.querySelector("[data-lines]").innerHTML = r.lines.map(function(l){ return "<li>"+esc(l)+"</li>"; }).join("");
+    var st = card.querySelector("[data-status]"); st.textContent = r.status; st.className = "status" + (r.unavailable? " bad":"");
+  });
+  ["walk","bike","hello","bus"].forEach(function(k){ if(!c.results[k]){ var card=$("card-"+k); card.querySelector("[data-rank]").textContent="—"; card.querySelector("[data-total]").innerHTML="--<small> 分</small>"; card.querySelector("[data-lines]").innerHTML="<li>設定が不足しています（設定から入力）</li>"; card.querySelector("[data-status]").textContent="—"; } });
+  if(order.length){
+    var best = order[0]; $("bestName").textContent = names[best.k]; $("bestTime").textContent = Math.round(best.total)+"分";
+    var why = [];
+    if(best.k==="bike" && !c.rain) why.push("雨のペナルティなしで最速です。");
+    if(c.rain) why.push("午前・午後のどちらかで雨の見込みのため、自転車は順位を下げて判定しています。");
+    if(best.k==="bus" && c.results.bus.live) why.push("接近情報では あと約"+(state.busLive? state.busLive.waitMin:"—")+"分で発車します。");
+    if(best.k==="hello") why.push("指定ポートに空きがある想定で最速です。出発前に台数を確認してください。");
+    if(best.k==="walk") why.push("他の手段より速い／確実なため徒歩が最適です。");
+    $("bestWhy").textContent = why.join(" ") || "各手段の所要時間（目安）を比較した結果です。";
+    $("wBest").textContent = names[best.k]+" ・ 約"+Math.round(best.total)+"分";
+    $("wSub").textContent = S.start+" → "+S.station;
+    $("wExtra").textContent = order.slice(1,3).map(function(o){ return names[o.k]+" "+Math.round(o.total)+"分"; }).join(" ／ ");
+  }
+  var d=new Date(); $("updatedAt").textContent = "最終更新: "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0");
+}
+
+function refreshAll(){
+  startTimer();
+  Promise.all([fetchWeather().then(function(w){ if(w) state.weather=w; }), fetchBusLive()]).then(render).catch(render);
+  /* refresh GBFS port availability in background */
+  if(S.geo && S.geo.start){ fetchHelloPorts().then(function(ports){ ports.forEach(function(p){ p.distKm = haversine(S.geo.start,p); p.distStationKm = haversine(p,S.geo.station); }); S.geo.allPorts = ports; var near = ports.slice().sort(function(a,b){return a.distKm-b.distKm;}).slice(0,6); S.geo.ports = near; save(); render(); }).catch(function(){}); }
+}
+
+/* ---------- settings UI ---------- */
+function fillForm(){
+  $("fStart").value=S.start||""; $("fStation").value=S.station||""; $("fStationAddr").value=S.stationAddr||"";
+  $("fParking").value=S.parkingName||""; $("fParkingWalk").value=S.parkingWalkManual||"";
+  $("fPortsManual").value=S.manualPorts||""; $("fHelloWalk").value=S.helloWalkManual||""; $("fHelloReturnWalk").value=S.helloReturnWalkManual||"";
+  $("fNavitime").value=S.navitimeUrl||DEFAULT_NAVITIME; $("fDepCode").value=S.depCode||""; $("fArrCode").value=S.arrCode||"";
+  $("fBusWalk").value=S.busWalk||""; $("fBusRide").value=S.busRide||""; $("fBusWait").value=S.busWait||"";
+  $("fRefresh").value=S.refreshSec||60;
+  if(S.geo && S.geo.parkingAutoMin) $("parkingAuto").textContent = "自動計算：駐輪場 → 駅は徒歩 約"+Math.round(S.geo.parkingAutoMin)+"分（目安）";
+  renderPortList();
+}
+function renderPortList(){
+  var box = $("portList"); var ports = (S.geo && S.geo.ports) || [];
+  if(!ports.length){ box.innerHTML = '<p class="hint">候補はまだありません。「住所から距離を自動計算」を押すと、スタート地点に近い順に表示されます。取れない場合は下の手入力欄を使ってください。</p>'; return; }
+  box.innerHTML = "";
+  ports.forEach(function(p){
+    var lab = document.createElement("label");
+    var cb = document.createElement("input"); cb.type="checkbox"; cb.value=p.id; cb.checked = (S.selectedPorts||[]).indexOf(p.id)>=0;
+    var span = document.createElement("span"); span.textContent = p.name+"（スタートから約"+(Math.round(p.distKm*10)/10)+"km"+(p.bikes!=null? "／貸出 "+p.bikes+"台":"")+"）";
+    lab.appendChild(cb); lab.appendChild(span); box.appendChild(lab);
+  });
+}
+function openSettings(){ fillForm(); $("settingsOverlay").classList.add("open"); }
+function closeSettings(){ $("settingsOverlay").classList.remove("open"); }
+
+function parseNavitimeUrl(){
+  var u = $("fNavitime").value.trim(); var out = $("busParseResult");
+  try{
+    var url = new URL(u); var dep = url.searchParams.get("departure-busstop"); var arr = url.searchParams.get("arrival-busstop");
+    if(dep && arr){ $("fDepCode").value=dep; $("fArrCode").value=arr; out.textContent = "取り込みました：乗車 "+dep+" ／ 降車 "+arr; $("navitimeOpen").href = u; return true; }
+    out.textContent = "URLからバス停コードが見つかりませんでした。NAVITIMEの接近情報ページのURLをそのまま貼ってください。"; return false;
+  }catch(e){ out.textContent = "URLの形式が正しくありません。"; return false; }
+}
+
+$("openSettings").addEventListener("click", openSettings);
+$("emptySettingsBtn").addEventListener("click", openSettings);
+$("cancelBtn").addEventListener("click", closeSettings);
+$("parseUrlBtn").addEventListener("click", parseNavitimeUrl);
+$("geocodeBtn").addEventListener("click", function(){ S.start=$("fStart").value.trim(); S.station=$("fStation").value.trim(); S.stationAddr=$("fStationAddr").value.trim(); S.parkingName=$("fParking").value.trim(); runGeocode().catch(function(){}); });
+$("refreshBtn").addEventListener("click", refreshAll);
+$("resetBtn").addEventListener("click", function(){ try{ localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); });
+$("downloadBtn").addEventListener("click", function(){
+  var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+  var blob = new Blob([html], {type:"text/html"}); var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="index.html"; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+});
+$("saveBtn").addEventListener("click", function(){
+  var ok = true;
+  var st = $("fStart").value.trim(), sta = $("fStation").value.trim();
+  $("eStart").style.display = st? "none":"block"; if(!st){ ok=false; $("fStart").scrollIntoView({block:"center"}); }
+  $("eStation").style.display = sta? "none":"block"; if(!sta){ ok=false; }
+  if(!ok) return;
+  if($("fNavitime").value.trim()) parseNavitimeUrl();
+  var sel = []; $("portList").querySelectorAll("input[type=checkbox]:checked").forEach(function(cb){ sel.push(cb.value); });
+  S.start=st; S.station=sta; S.stationAddr=$("fStationAddr").value.trim();
+  S.parkingName=$("fParking").value.trim(); S.parkingWalkManual=$("fParkingWalk").value;
+  S.manualPorts=$("fPortsManual").value; S.helloWalkManual=$("fHelloWalk").value; S.helloReturnWalkManual=$("fHelloReturnWalk").value;
+  if(sel.length) S.selectedPorts = sel;
+  S.navitimeUrl=$("fNavitime").value.trim(); S.depCode=$("fDepCode").value.trim(); S.arrCode=$("fArrCode").value.trim();
+  S.busWalk=$("fBusWalk").value; S.busRide=$("fBusRide").value; S.busWait=$("fBusWait").value;
+  var rs = parseInt($("fRefresh").value,10); S.refreshSec = isFinite(rs)? Math.min(1800, Math.max(15, rs)) : 60;
+  save();
+  $("saveOk").style.display="block";
+  var needGeo = !S.geo || S.geo.startLabel !== st;
+  var done = function(){ setTimeout(function(){ $("saveOk").style.display="none"; closeSettings(); render(); refreshAll(); }, 500); };
+  if(needGeo){ S.start=st; runGeocode().then(function(g){ g.startLabel = st; save(); done(); }).catch(done); }
+  else done();
+});
+
+/* ---------- init ---------- */
+tickClock(); render(); startTimer();
+if(S.start && S.station){ refreshAll(); }
+})();
+</script>
+</body>
+</html>
